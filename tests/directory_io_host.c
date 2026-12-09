@@ -99,11 +99,30 @@ int wmain(int argc,WCHAR **argv){
         while(GetModuleHandleW(argv[1])){CHECK((LONG)(deadline-GetTickCount())>0);Sleep(1);}
         puts("cancel/full queue/restart/abandon/module-retirement PASS");return 0;
     }
-    deadline=GetTickCount()+60000;
+    /* Only the test host records progress; leave queue cadence and deadlines intact. */
+    DWORD scanStart=GetTickCount(),lastEvent=scanStart;
+    unsigned int nextSample=15000,dataEvents=0,emptyPolls=0,busyPolls=0;
+    deadline=scanStart+60000;
     for(;;){
-        CHECK((LONG)(deadline-GetTickCount())>0);r=poll(RU_DIR_ABI,1,&e,sizeof(e));
-        if(r==RU_DIR_EMPTY||r==RU_DIR_BUSY){Sleep(1);continue;}CHECK(r==RU_DIR_OK);
+        DWORD now=GetTickCount();
+        unsigned int elapsed=(unsigned int)(now-scanStart);
+        int timedOut=(LONG)(deadline-now)<=0;
+        if(timedOut||elapsed>=nextSample){
+            fprintf(stderr,"DIR_SCAN_PROGRESS timeout=%d elapsed_ms=%u last_event_age_ms=%u "
+                    "sequence=%u starts=%u ends=%u data=%u skips=%u empty=%u busy=%u active=%u\n",
+                    timedOut,elapsed,(unsigned int)(now-lastEvent),seq,starts,ends,dataEvents,
+                    skips,emptyPolls,busyPolls,active);
+            if(timedOut)return 1;
+            nextSample=(elapsed/15000+1)*15000;
+        }
+        r=poll(RU_DIR_ABI,1,&e,sizeof(e));
+        if(r==RU_DIR_EMPTY||r==RU_DIR_BUSY){
+            if(r==RU_DIR_EMPTY)emptyPolls++;else busyPolls++;
+            Sleep(1);continue;
+        }
+        CHECK(r==RU_DIR_OK);
         CHECK(e.abi==RU_DIR_ABI&&e.size==sizeof(e)&&e.generation==1&&e.sequence==++seq&&e.pathUnits<1024&&e.dataBytes<=4096);
+        lastEvent=GetTickCount();
         if(e.kind==RU_DIR_START){CHECK(!active);active=e.fileSequence;size=e.rawSize;offset=0;starts++;
             if(!wcscmp(argv[3],L"safe")){
                 /* Independent byte-for-byte read of immutable, locally created
@@ -113,7 +132,7 @@ int wmain(int argc,WCHAR **argv){
                 CHECK(expected!=INVALID_HANDLE_VALUE);
             }
         }
-        else if(e.kind==RU_DIR_DATA){CHECK(active==e.fileSequence&&e.offset==offset&&e.dataBytes>0);offset+=e.dataBytes;CHECK(offset<=size);
+        else if(e.kind==RU_DIR_DATA){CHECK(active==e.fileSequence&&e.offset==offset&&e.dataBytes>0);offset+=e.dataBytes;CHECK(offset<=size);dataEvents++;
             if(expected!=INVALID_HANDLE_VALUE){expectedCount=0;CHECK(ReadFile(expected,expectedBytes,e.dataBytes,&expectedCount,NULL));CHECK(expectedCount==e.dataBytes&&memcmp(expectedBytes,e.data,e.dataBytes)==0);}
             /* Outside-tree adversarial fixture must never be transported. */
             if(e.dataBytes>=24&&!memcmp(e.data,"OUTSIDE_ROOT_MUST_NOT_READ",24))sentinelSeen=1;

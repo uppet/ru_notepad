@@ -319,7 +319,7 @@
     },
     "tests/directory_io_host.c": {
       "before": null,
-      "after": "6c4f47dedc6589a2b2b26f552da3784739b8ef6acc29c67a3acce6ecaa576729"
+      "after": "c58ec8c104f9acff5f70db2c178e10c4df7738a4551d70bb0fb0543d3b88c3df"
     },
     "tests/directory_root_diagnostic.c": {
       "before": null,
