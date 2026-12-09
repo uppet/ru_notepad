@@ -133,11 +133,15 @@ def windows(args):
         finally:
             kernel.CloseHandle(handle)
         sid = next(csv.reader([command("whoami", "/user", "/fo", "csv", "/nh").stdout.strip()]))[1]
-        command("icacls", target, "/deny", f"*{sid}:(R)")
+        # Deny file data, not READ_CONTROL: the fixture owner must still
+        # be able to read the DACL when removing the temporary deny ACE.
+        command("icacls", target, "/deny", f"*{sid}:(RD)")
         try:
             require(scan(safe)["reasons"][3] >= 1, "ACL denied file excluded")
         finally:
             command("icacls", target, "/remove:d", f"*{sid}")
+        restored = scan(safe, "safe")
+        require(restored["ends"] == 4 and restored["files"] == 4, "restored ACL permits all fixture files")
         passed("acl-writer-sharing")
         coverage.append("real OS denied ACL and ordinary-writer sharing exclusion")
         # Concurrent ancestor substitutions: successful swaps before pinned

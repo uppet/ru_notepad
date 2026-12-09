@@ -7,7 +7,7 @@ from pathlib import Path
 from bootstrap_provenance import require
 from prepare_bootstrap_preview import git, manifest, ROOT
 
-BLOCK_SHA256 = "3604cebba0923a9ca34f323ddc10b9f9ad198d5549c39d9d587d2c0dbecea4ca"
+BLOCK_SHA256 = "9e984248b88d1edf17f9659328ba6d9e9b52f4cd2e657ab1bfd698ebb6736301"
 
 def block_hash():
     text = (ROOT / '.github/workflows/bootstrap-preview.yml').read_text(encoding='utf-8')

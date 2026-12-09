@@ -52,6 +52,12 @@ class PreflightContracts(unittest.TestCase):
             self.assertNotIn('continue-on-error', job)
         self.assertNotIn('    if:', main.split('    steps:')[0])
         self.assertNotIn('Fail-closed cheap contract preflight', main)
+        natural = "python editor/tools/test_directory_io.py --windows"
+        self.assertIn(natural, cheap)
+        self.assertIn("directory-probe.dll", cheap)
+        self.assertNotIn("directory-probe.dll", main)
+        self.assertLess(cheap.index("test_single_instance_state.py"), cheap.index(natural))
+        self.assertLess(cheap.index(natural), cheap.index("Record successful source-bound"))
         self.assertEqual(preflight.block_hash(), preflight.BLOCK_SHA256)
         self.assertIn('receipt: ${{ steps.receipt.outputs.receipt }}', cheap)
         self.assertIn('PREFLIGHT_RECEIPT: ${{ needs.cheap-preflight.outputs.receipt }}', main)

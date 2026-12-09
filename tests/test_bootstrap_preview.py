@@ -521,6 +521,10 @@ class PreviewContracts(unittest.TestCase):
                         "python -m unittest discover -s editor/tests -p 'test_directory*.py' -v",
                         'python editor/tools/test_directory_text_policy.py --ru-root language --output "$env:PREVIEW_OUTPUT/directory-text-controls"',
                         'python editor/tools/test_directory_io.py',
+                        'gcc -std=c11 -O2 -Wall -Wextra -Werror -municode editor/tests/directory_io_host.c -o "$dirProbe/directory-host.exe"',
+                        'gcc -std=c11 -O2 -Wall -Wextra -Werror -shared editor/native/ru_directory_io.c -lshell32 -lole32 -o "$dirProbe/directory-probe.dll"',
+                        'gcc -std=c11 -O2 -Wall -Wextra -Werror -shared -DRU_DIR_TESTING editor/native/ru_directory_io.c -lshell32 -lole32 -o "$dirProbe/directory-fault.dll"',
+                        'python editor/tools/test_directory_io.py --windows --host "$dirProbe/directory-host.exe" --dll "$dirProbe/directory-probe.dll" --fault-dll "$dirProbe/directory-fault.dll" --output "$dirProbe/suite.json"',
                         'python editor/tests/test_directory_search_ui.py --ru-root language',
                         'python editor/tools/test_gui_directory_search.py -v',
                         'python editor/tools/test_regex_policy.py --ru-root language --output "$env:PREVIEW_OUTPUT/regex-policy-controls"',
@@ -531,7 +535,7 @@ class PreviewContracts(unittest.TestCase):
                         'python -I editor/tools/test_markdown_step_metrics.py --ru-root language --output "$env:PREVIEW_OUTPUT/markdown-step-controls"',
                         'python -I editor/tools/test_markdown_bulk_guards.py --ru-root language --output "$env:PREVIEW_OUTPUT/markdown-bulk-guard-controls"'):
             self.assertIn(command+'\n          if ($LASTEXITCODE) { exit $LASTEXITCODE }',body)
-        self.assertEqual(body.count('if ($LASTEXITCODE)'),25)
+        self.assertEqual(body.count('if ($LASTEXITCODE)'),29)
 
     def test_recent_fixtures_require_exact_individual_assertions_and_total(self):
         good=b'PASS: a\nPASS: b\nTOTAL PASS: 2\n'

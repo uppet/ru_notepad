@@ -101,6 +101,10 @@
       "before": "2fdf6db6fbbc5fd4d3064412d85cd82301a67d55c7d06290f30ac0c3e77ea97d",
       "after": "50ccbdbc35ba35e35658f80687eecd639cb487c2f0fe6e3cd37491209976a974"
     },
+    "docs/windows-beta-acceptance.md": {
+      "before": null,
+      "after": "a893b16715d59993c606448c9cf24bb9ef3b4332bea2ad183b014399257a2dee"
+    },
     "locales/directory_search.json": {
       "before": null,
       "after": "ef78acee1c2ecf6759bad6ae4e0589f7039cc33d96d43fe633ff7ebb6608d02c"
@@ -455,7 +459,7 @@
     },
     "tests/test_bootstrap_preflight.py": {
       "before": null,
-      "after": "f68573befc585cca357864b288d6301fd8db6b76c3e4a2454f89e3674928467f"
+      "after": "59e7288b088a51f6e809f94e7e4e4a5abed5f1ca865a47f660ec2cb19b486fdf"
     },
     "tests/test_bootstrap_receipt_integration.py": {
       "before": null,
@@ -527,7 +531,7 @@
     },
     "tools/bootstrap_preflight.py": {
       "before": null,
-      "after": "83bc9839aa3955d4138248ca230f8d0d1bf1c6298f71f842351c5c646e9078e0"
+      "after": "5c3b828c407ecb04583c1f744977ac06c1e4046220fc2331870dc245f4487457"
     },
     "tools/build.py": {
       "before": "b22059c62a80a2e8861e0538a69cef2cddf4ea14d894cb9331f1e5c213955dae",
@@ -623,7 +627,7 @@
     },
     "tools/test_directory_io.py": {
       "before": null,
-      "after": "95642fc1901701604a25f4b4cb071742aa3cdd6a9b21dbb20a801b3253ff2e80"
+      "after": "a6b8b39c591ab696c2e5220a5db88b7f221503711beb2a4e58aad06cff36140d"
     },
     "tools/test_directory_text_policy.py": {
       "before": null,

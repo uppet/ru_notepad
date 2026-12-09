@@ -77,6 +77,10 @@ jobs:
       - name: Fail-closed cheap contract preflight before self-compilation
         run: |
           $ErrorActionPreference = 'Stop'
+          python editor/tools/test_single_instance_state.py --ru-root language --output "$env:PREVIEW_OUTPUT/instance-state-controls"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python editor/tools/test_single_instance_admission.py --ru-root language --output "$env:PREVIEW_OUTPUT/instance-admission-controls"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m unittest discover -s editor/tests -p 'test_bootstrap*.py' -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python editor/tools/test_gui_eol_conversion.py -v
@@ -112,6 +116,18 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python editor/tools/test_directory_io.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Isolated same-source diagnostic DLL, never a substitute for the
+          # exact shipped RuSyntax.dll checks later in the release gate.
+          $dirProbe = Join-Path $env:PREVIEW_OUTPUT 'directory-transport-preflight'
+          New-Item -ItemType Directory -Path $dirProbe -ErrorAction Stop | Out-Null
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -municode editor/tests/directory_io_host.c -o "$dirProbe/directory-host.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -shared editor/native/ru_directory_io.c -lshell32 -lole32 -o "$dirProbe/directory-probe.dll"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -shared -DRU_DIR_TESTING editor/native/ru_directory_io.c -lshell32 -lole32 -o "$dirProbe/directory-fault.dll"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python editor/tools/test_directory_io.py --windows --host "$dirProbe/directory-host.exe" --dll "$dirProbe/directory-probe.dll" --fault-dll "$dirProbe/directory-fault.dll" --output "$dirProbe/suite.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python editor/tools/test_gui_directory_search.py -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python editor/tools/test_regex_policy.py --ru-root language --output "$env:PREVIEW_OUTPUT/regex-policy-controls"
@@ -119,10 +135,6 @@ jobs:
           python editor/tests/test_regex_search_bridge.py --ru-root language
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python editor/tests/test_regex_status_ownership.py --ru-root language
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python editor/tools/test_single_instance_state.py --ru-root language --output "$env:PREVIEW_OUTPUT/instance-state-controls"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python editor/tools/test_single_instance_admission.py --ru-root language --output "$env:PREVIEW_OUTPUT/instance-admission-controls"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -I editor/tools/test_markdown_step_metrics.py --ru-root language --output "$env:PREVIEW_OUTPUT/markdown-step-controls"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
