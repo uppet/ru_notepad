@@ -319,7 +319,7 @@
     },
     "tests/directory_io_host.c": {
       "before": null,
-      "after": "c58ec8c104f9acff5f70db2c178e10c4df7738a4551d70bb0fb0543d3b88c3df"
+      "after": "848e4fa32456a7ec1e36a61b542985cee4dafbc4a332c56bc5461f69a9d81ebc"
     },
     "tests/directory_root_diagnostic.c": {
       "before": null,
@@ -627,7 +627,7 @@
     },
     "tools/test_directory_io.py": {
       "before": null,
-      "after": "a6b8b39c591ab696c2e5220a5db88b7f221503711beb2a4e58aad06cff36140d"
+      "after": "29803a004496b19de031508324240971646ccfe6d25500b326740f202e30c887"
     },
     "tools/test_directory_text_policy.py": {
       "before": null,

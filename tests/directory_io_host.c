@@ -35,7 +35,21 @@ typedef uint32_t (*Poll)(uint32_t,uint32_t,RuDirEvent*,uint32_t);
 typedef uint32_t (*Stop)(uint32_t,uint32_t);
 typedef uint32_t (*Status)(uint32_t);
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"FAIL line %d: %s (WinErr %lu)\n",__LINE__,#x,GetLastError());return 1;}}while(0)
-int wmain(int argc,WCHAR **argv){
+typedef UINT (WINAPI *TimerPeriod)(UINT);
+static unsigned long long cpu_100ns(void){
+    FILETIME created,ended,kernel,user;
+    if(!GetProcessTimes(GetCurrentProcess(),&created,&ended,&kernel,&user))return 0;
+    return (((unsigned long long)kernel.dwHighDateTime<<32)|kernel.dwLowDateTime)
+         + (((unsigned long long)user.dwHighDateTime<<32)|user.dwLowDateTime);
+}
+static void scan_timing(DWORD elapsed, uint32_t events, unsigned int waits,
+                        long long waitTicks, long long frequency, unsigned long long cpuStart){
+    unsigned long long average=waits&&frequency>0?
+        (unsigned long long)(1000000.0*waitTicks/frequency/waits):0;
+    fprintf(stderr,"DIR_SCAN_TIMING elapsed_ms=%u events=%u waits=%u average_wait_us=%llu cpu_100ns=%llu\n",
+            (unsigned int)elapsed,events,waits,average,cpu_100ns()-cpuStart);
+}
+static int run_host(int argc,WCHAR **argv){
     HMODULE dll;Start start;Poll poll;Stop cancel,release,abandon;Status status;RuDirEvent e;
     uint32_t r,seq=0,active=0,starts=0,ends=0,skips=0,directorySkips=0,fileSkips=0,reasonCounts[13]={0},sentinelSeen=0;uint64_t offset=0,size=0;DWORD deadline;
     HANDLE expected=INVALID_HANDLE_VALUE;uint8_t expectedBytes[RU_DIR_DATA_BYTES];DWORD expectedCount;
@@ -100,6 +114,10 @@ int wmain(int argc,WCHAR **argv){
         puts("cancel/full queue/restart/abandon/module-retirement PASS");return 0;
     }
     /* Only the test host records progress; leave queue cadence and deadlines intact. */
+    LARGE_INTEGER frequency,a,b;
+    CHECK(QueryPerformanceFrequency(&frequency)&&frequency.QuadPart>0);
+    long long waitTicks=0;
+    unsigned long long cpuStart=cpu_100ns();
     DWORD scanStart=GetTickCount(),lastEvent=scanStart;
     unsigned int nextSample=15000,dataEvents=0,emptyPolls=0,busyPolls=0;
     deadline=scanStart+60000;
@@ -112,13 +130,20 @@ int wmain(int argc,WCHAR **argv){
                     "sequence=%u starts=%u ends=%u data=%u skips=%u empty=%u busy=%u active=%u\n",
                     timedOut,elapsed,(unsigned int)(now-lastEvent),seq,starts,ends,dataEvents,
                     skips,emptyPolls,busyPolls,active);
-            if(timedOut)return 1;
+            if(timedOut){
+                scan_timing(elapsed,seq,emptyPolls+busyPolls,waitTicks,frequency.QuadPart,cpuStart);
+                return 1;
+            }
             nextSample=(elapsed/15000+1)*15000;
         }
         r=poll(RU_DIR_ABI,1,&e,sizeof(e));
         if(r==RU_DIR_EMPTY||r==RU_DIR_BUSY){
             if(r==RU_DIR_EMPTY)emptyPolls++;else busyPolls++;
-            Sleep(1);continue;
+            CHECK(QueryPerformanceCounter(&a));
+            Sleep(1);
+            CHECK(QueryPerformanceCounter(&b));
+            waitTicks+=b.QuadPart-a.QuadPart;
+            continue;
         }
         CHECK(r==RU_DIR_OK);
         CHECK(e.abi==RU_DIR_ABI&&e.size==sizeof(e)&&e.generation==1&&e.sequence==++seq&&e.pathUnits<1024&&e.dataBytes<=4096);
@@ -154,9 +179,26 @@ int wmain(int argc,WCHAR **argv){
     else if(wcscmp(argv[3],L"scan"))CHECK(0);
     do{r=release(RU_DIR_ABI,1);}while(r==RU_DIR_BUSY);CHECK(r==RU_DIR_OK);
     while(status(RU_DIR_ABI)!=RU_DIR_IDLE){CHECK((LONG)(deadline-GetTickCount())>0);Sleep(1);}
+    scan_timing(GetTickCount()-scanStart,seq,emptyPolls+busyPolls,waitTicks,frequency.QuadPart,cpuStart);
     FreeLibrary(dll);
     printf("{\"starts\":%u,\"ends\":%u,\"skips\":%u,\"directorySkips\":%u,\"fileSkips\":%u,\"files\":%u,\"dirs\":%u,\"status\":%u,\"reads\":%llu,\"reasons\":[",starts,ends,skips,directorySkips,fileSkips,e.files,e.dirs,e.status,(unsigned long long)e.readBytes);
     for(r=0;r<13;r++)printf("%s%u",r?",":"",reasonCounts[r]);
     puts("]}");return 0;
+}
+int wmain(int argc,WCHAR **argv){
+    if(argc==4&&!wcscmp(argv[3],L"scan-timer1")){
+        HMODULE timer=LoadLibraryExW(L"winmm.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);CHECK(timer);
+        TimerPeriod begin=(TimerPeriod)(void*)GetProcAddress(timer,"timeBeginPeriod");
+        TimerPeriod end=(TimerPeriod)(void*)GetProcAddress(timer,"timeEndPeriod");
+        int result;
+        if(!begin||!end){FreeLibrary(timer);CHECK(0);}
+        if(begin(1)!=0){FreeLibrary(timer);fprintf(stderr,"Test timer request rejected\n");return 1;}
+        argv[3]=L"scan";
+        result=run_host(argc,argv);
+        if(end(1)!=0){fprintf(stderr,"Test timer restore failed\n");result=1;}
+        FreeLibrary(timer);
+        return result;
+    }
+    return run_host(argc,argv);
 }
 #endif

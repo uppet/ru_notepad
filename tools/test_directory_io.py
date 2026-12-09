@@ -63,7 +63,7 @@ def windows(args):
             cmd.append(str(fault_mode))
         output = command(*cmd).stdout
         print(output.strip())
-        return json.loads(output.splitlines()[-1]) if mode in ("scan", "safe", "links", "reject", "positive-outside") else None
+        return json.loads(output.splitlines()[-1]) if mode in ("scan", "safe", "links", "reject", "positive-outside", "scan-timer1") else None
     with tempfile.TemporaryDirectory(prefix="ru-directory-io-") as tmp:
         root = Path(tmp).resolve()
         safe = root / "safe"
@@ -203,11 +203,26 @@ def windows(args):
         result = scan(many_dirs)
         require(result["dirs"] == 2000 and result["status"] == 7, "directory budget includes skipped entries/root")
         passed("directories2000")
+        # Paired transports share identical files and DLL, and every scan
+        # still has the original 60 s host and 90 s subprocess deadlines.
+        cadence = root / "cadence"
+        cadence.mkdir()
+        for i in range(128):
+            (cadence / str(i)).touch()
+        for scenario, files, reads in (("empty", 128, 0), ("data", 129, 524288)):
+            if reads:
+                (cadence / "data.txt").write_bytes(b"x" * reads)
+            normal = scan(cadence)
+            precise = scan(cadence, "scan-timer1")
+            repeated = scan(cadence)
+            require(normal == precise == repeated and normal["files"] == files
+                    and normal["ends"] == files and normal["reads"] == reads
+                    and normal["status"] == 0, "paired timer scan must preserve output: " + scenario)
         many_files = root / "files"
         many_files.mkdir()
         for i in range(10001):
             (many_files / str(i)).touch()
-        result = scan(many_files)
+        result = scan(many_files, "scan-timer1")
         require(result["files"] == 10000 and result["status"] == 6, "file budget bound")
         passed("files10000")
         sizes = root / "sizes"
@@ -224,7 +239,7 @@ def windows(args):
             with (budget / f"{i:02}.txt").open("wb") as file:
                 for _ in range(8):
                     file.write(chunk)
-        result = scan(budget)
+        result = scan(budget, "scan-timer1")
         require(result["reads"] == 268435456 and result["status"] == 9 and result["ends"] == 31 and result["starts"] == 32, "actual read budget: exact exhaustion cannot emit unverified END")
         passed("read256mib-eof-discard")
         coverage.append("real OS recursive/depth32/path1023/dirs2000/files10000/file8MiB/read256MiB bounds, verified EOF and conservative final-file discard")
