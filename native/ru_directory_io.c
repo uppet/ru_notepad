@@ -62,7 +62,14 @@ typedef struct DirIoStatus { union { LONG Status; PVOID Pointer; } u; ULONG_PTR 
 typedef LONG (NTAPI *DirNtCreate)(PHANDLE,ACCESS_MASK,DirObject*,DirIoStatus*,PLARGE_INTEGER,ULONG,ULONG,ULONG,ULONG,PVOID,ULONG);
 #define DIR_ENUM_BYTES 16384u
 #define DIR_BAD_ATTR (FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_OFFLINE|0x00040000u|0x00400000u)
-typedef struct Frame { HANDLE handle; uint32_t pathUnits; uint8_t bytes[DIR_ENUM_BYTES]; } Frame;
+/* FILE_ID_BOTH_DIR_INFO requires an 8-byte-aligned buffer. */
+typedef struct Frame {
+    HANDLE handle; uint32_t pathUnits;
+    union { uint64_t alignment; uint8_t bytes[DIR_ENUM_BYTES]; };
+} Frame;
+_Static_assert(_Alignof(Frame)>=8, "directory frame must align to 8 bytes");
+_Static_assert(offsetof(Frame,bytes)%8==0, "directory buffer offset must align to 8 bytes");
+_Static_assert(sizeof(Frame)%8==0, "directory frame stride must align to 8 bytes");
 typedef struct Job {
     volatile LONG lock,cancel,release,abandoned,generation;
     HANDLE volatile thread; HMODULE module; DirNtCreate ntcreate;
