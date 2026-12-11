@@ -47,6 +47,19 @@ class Contract(unittest.TestCase):
     def reject(self, row):
         with self.assertRaises(ValueError): gui.validate_result(row, HASHES)
 
+    def test_literal_options_query_cannot_reuse_previous_results_or_inherit_flags(self):
+        query = gui.LITERAL_OPTIONS_QUERY
+        expected = gui.expected_rows(query)
+        self.assertNotEqual(expected, gui.expected_rows('cat'))
+        self.assertTrue(expected)
+        self.assertTrue(all(row['preview'].endswith(query) for row in expected))
+        sample = gui.valid_texts()['left/same.txt'].splitlines()[0]
+        self.assertIn('CAT', sample)
+        self.assertTrue(any(row['path'] == 'left/same.txt' and row['line'] == 1
+                            and row['column'] > sample.index('CAT') + 3 for row in expected))
+        self.assertFalse(any(row['path'] == 'left/same.txt' and row['line'] == 1
+                             and row['column'] == sample.index('CAT') + 2 for row in expected))
+
     def test_complete_contract_is_not_execution(self):
         self.assertTrue(gui.validate_result(receipt(), HASHES))
         self.assertIn('do not execute Windows', gui.DISCLOSURES[0])

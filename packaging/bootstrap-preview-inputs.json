@@ -551,7 +551,7 @@
     },
     "tools/gui_directory_search.py": {
       "before": null,
-      "after": "32f8d16fb36e6fe6ffb2fd57177e8cae1063d7a28ba054e88788532ad180bfec"
+      "after": "9c1ab01fbcddde8c4515ffed04d07dc20e35a2683379c2a672ef1c42c83d2607"
     },
     "tools/gui_eol_conversion.py": {
       "before": null,
@@ -635,7 +635,7 @@
     },
     "tools/test_gui_directory_search.py": {
       "before": null,
-      "after": "04a2d013757e89adfce083b912d60a64b12a93dec9e4bfece8b5827970410112"
+      "after": "88dd661c054ff7f48955851f81346ca49214cd62501ab057b775140d67faa82f"
     },
     "tools/test_gui_eol_conversion.py": {
       "before": null,

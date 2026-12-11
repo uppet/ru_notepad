@@ -35,6 +35,7 @@ CHECKS = ('owned_unicode_picker', 'recursive_encoding_matrix', 'exact_paths_scal
           'mode_switch_cleanup', 'input_responsiveness', 'row_cap', 'query_boundary',
           'seven_language_layout', 'close_running_normal_exit', 'disk_unchanged')
 CANCEL_ACTIONS = ('stop', 'hide', 'mode')
+LITERAL_OPTIONS_QUERY = 'at'
 ENGINE_GATES = ('strict_decoder_all_splits_and_malformed_tail_commit',
                 'bounded_4096_raw_8192_work_16_rows_per_tick',
                 'native_single_active_or_retiring_worker',
@@ -134,10 +135,13 @@ def cases():
 
 
 def expected_cases():
-    return [dict(id=name, query=query, rows=sorted(
-        [r for path, text in valid_texts().items() for r in text_rows(path, text, query)],
-        key=lambda r: (r['path'], r['line'], r['column'])),
-        files=len(valid_texts()), skipped=8, status='limited') for name, query in cases()]
+    return [dict(id=name, query=query, rows=expected_rows(query),
+                 files=len(valid_texts()), skipped=8, status='limited') for name, query in cases()]
+
+
+def expected_rows(query):
+    return sorted([r for path, text in valid_texts().items() for r in text_rows(path, text, query)],
+                  key=lambda r: (r['path'], r['line'], r['column']))
 
 
 def _seconds(value, maximum, description):
@@ -630,10 +634,46 @@ def run(api, runtime, fixtures_dir, evidence):
         checks['disabled_navigation'] = True
         api.command(hwnd, 323)
         if preferences() != literal_preferences: raise RuntimeError('Directory search changed saved literal options')
-        phase('literal-options-independent'); before = documents()
-        start('semantic', 'cat'); finish('limited', len(expected_cases()[0]['rows']), len(valid_texts()))
-        if observed_rows(list_labels(api, hwnd), root / 'semantic') != expected_cases()[0]['rows'] or preferences() != literal_preferences or documents() != before:
-            raise RuntimeError('Directory search inherited literal case/whole preferences')
+        phase('literal-options-independent')
+        # Use a different query from the retained "cat" search. A picker closing
+        # does not mean its WM_COMMAND has already published the new search.
+        if literal_preferences != (0, 1, True, False):
+            raise RuntimeError('Literal search fixture requires ignore-case and whole-word')
+        before = documents()
+        value = LITERAL_OPTIONS_QUERY
+        expected = expected_rows(value)
+        start('semantic', value)
+        root_line = tr('root', 'en', str((root / 'semantic').resolve()))
+        query_line = tr('query', 'en', detail_escaped(value))
+        observation = progress['literal_options_observation'] = {}
+        def scoped_terminal():
+            body = details().splitlines()
+            observation.update(root_matches=root_line in body, query_matches=query_line in body,
+                               summary=summary(), stop_enabled=bool(u.IsWindowEnabled(api.control(hwnd, STOP))),
+                               rows=count())
+            # Wait for the requested job's terminal status, but do not turn a
+            # wrong result count into a timeout indistinguishable from stale UI.
+            return observation['root_matches'] and observation['query_matches'] and terminal('limited')
+        ci.wait_gui(api, process, scoped_terminal, 'Directory did not finish the literal-options query',
+                    timeout=COMPLETE_SECONDS)
+        captured('semantic', value)
+        rows = observed_rows(list_labels(api, hwnd), root / 'semantic')
+        actual_preferences = preferences()
+        after = documents()
+        observation.update(rows_equal=rows == expected, expected_rows=len(expected), actual_rows=rows,
+                           preferences=list(actual_preferences), preferences_equal=actual_preferences == literal_preferences,
+                           active_editor_equal=before[0] == after[0], tab_count_equal=before[1] == after[1],
+                           document_differences=[
+                               [i, [name for name, old, new in zip(
+                                   ('bytes', 'caret', 'anchor', 'modified', 'can_undo', 'can_redo',
+                                    'first_visible_line', 'x_offset'), before[2][key], after[2][key]) if old != new]]
+                               for i, key in enumerate(before[2]) if before[2][key] != after[2][key]])
+        if rows != expected or summary() != tr('summary', 'en', tr('status_limited'), len(expected), len(valid_texts())):
+            raise RuntimeError('Directory literal-options query returned incorrect rows or file count')
+        if actual_preferences != literal_preferences:
+            raise RuntimeError('Directory search changed ignore-case or whole-word controls')
+        if after != before:
+            raise RuntimeError('Directory literal-options query changed open-editor state')
         checks['literal_preferences_preserved'] = True
         phase('independent-open-mode'); query('dirty-only'); api.command(hwnd, 317)
         ci.wait_gui(api, process, lambda: not u.IsWindowEnabled(api.control(hwnd, STOP)), 'Open-buffer mode did not complete')
