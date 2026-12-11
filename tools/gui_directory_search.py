@@ -79,6 +79,9 @@ def _fixture_bytes():
         'semantic/excluded/utf32-be.txt': b'\x00\x00\xfe\xff' + 'cat'.encode('utf-32-be'),
         'semantic/excluded/oversize.txt': b'cat' + b'x' * (MAX_FILE_BYTES - 2),
         'stress/slow.txt': b'x' * STRESS_BYTES,
+        'stress-hide/slow.txt': b'x' * STRESS_BYTES,
+        'stress-mode/slow.txt': b'x' * STRESS_BYTES,
+        'stress-close/slow.txt': b'x' * STRESS_BYTES,
         'cap/hits.txt': b'x' * (MAX_ROWS + 1),
         'query-boundary/query.txt': ('界' * 256).encode(),
         'outside.txt': b'outside-only clean document\n',
@@ -433,6 +436,17 @@ def write_progress(evidence, progress, phase):
     ci.save_json(Path(evidence) / 'directory-search-progress.json', progress)
 
 
+def observe_search_start(body, summary, enabled, rows, expected_root, expected_query, statuses):
+    # Match whole lines: a retained pane or a longer folder/query is not this job.
+    lines = body.splitlines()
+    root_matches = expected_root in lines
+    query_matches = expected_query in lines
+    status = next((key for key, label in statuses.items() if summary.startswith(label)), 'unknown')
+    ready = root_matches and query_matches and status == 'running' and enabled
+    return dict(root_matches=root_matches, query_matches=query_matches,
+                status=status, stop_enabled=enabled, rows=rows, ready=ready)
+
+
 def run(api, runtime, fixtures_dir, evidence):
     runtime, fixtures_dir, evidence = map(Path, (runtime, fixtures_dir, evidence))
     sources = fixtures(); root = fixtures_dir / 'directory-search-目录😀'; paths = {}
@@ -455,6 +469,30 @@ def run(api, runtime, fixtures_dir, evidence):
         for index, value in enumerate(values):
             text = text.replace('{' + str(index) + '}', str(value))
         return text
+    def await_running(process, hwnd, folder, value, label):
+        expected_root = tr('root', 'en', str((root / folder).resolve()))
+        expected_query = tr('query', 'en', detail_escaped(value))
+        statuses = {key: tr('summary', 'en', tr('status_' + key), '{1}', '{2}').split('{1}', 1)[0]
+                    for key in ('running', 'complete', 'cancelled', 'limited', 'failed')}
+        observations = progress.setdefault('interruption_start', {}).setdefault(label, {})
+        began = time.perf_counter()
+        def ready():
+            # Details before summary/Stop: product publishes summary, details, then Stop.
+            body = api.text(api.control(hwnd, DETAILS))
+            summary = api.text(api.control(hwnd, SUMMARY))
+            enabled = bool(u.IsWindowEnabled(api.control(hwnd, STOP)))
+            rows = api.scalar(api.control(hwnd, LIST), 0x18B)
+            sample = observe_search_start(body, summary, enabled, rows, expected_root, expected_query, statuses)
+            sample['seconds'] = time.perf_counter() - began
+            observations.setdefault('first', sample)
+            observations['last'] = sample
+            if sample['root_matches'] and sample['query_matches']:
+                observations.setdefault('first_scoped', sample)
+                if sample['status'] in ('complete', 'cancelled', 'limited', 'failed') and not enabled:
+                    raise RuntimeError('Directory interruption fixture became terminal before Stop: ' + sample['status'])
+            return sample['ready']
+        ci.wait_gui(api, process, ready, 'Directory did not publish the requested running interruption fixture', timeout=RESPONSE_SECONDS)
+
     opened = [paths['semantic/left/same.txt'], paths['outside.txt']]
     def exercise(process, hwnd):
         checks = progress['checks']; results = progress['cases']; cancellations = progress['cancellations']; responses = progress['responses']; layouts = []; labels = []
@@ -611,8 +649,9 @@ def run(api, runtime, fixtures_dir, evidence):
             raise RuntimeError('Directory row cap or exact scalar positions differ')
         checks['row_cap'] = True
         for action in CANCEL_ACTIONS:
-            phase('interrupt-' + action); start('stress', 'missing-stress-needle')
-            if not running(): raise RuntimeError('Directory interruption fixture was not observed running')
+            folder = 'stress' if action == 'stop' else 'stress-' + action
+            phase('interrupt-' + action); start(folder, 'missing-stress-needle')
+            await_running(process, hwnd, folder, 'missing-stress-needle', action)
             if action == 'stop':
                 old = (summary(), details(), count()); query('busy-new-query')
                 information(api, process, hwnd, START, tr('busy'))
@@ -688,9 +727,8 @@ def run(api, runtime, fixtures_dir, evidence):
             def close_running(process, hwnd):
                 api.command(hwnd, 851); api.command(hwnd, 301)
                 set_text(api, api.control(hwnd, 310), 'missing-stress-needle')
-                choose_folder(api, process, hwnd, root / 'stress')
-                if not u.IsWindowEnabled(api.control(hwnd, STOP)) or tr('status_running') not in api.text(api.control(hwnd, SUMMARY)):
-                    raise RuntimeError('Close-window fixture did not start a real directory job')
+                choose_folder(api, process, hwnd, root / 'stress-close')
+                await_running(process, hwnd, 'stress-close', 'missing-stress-needle', 'close-window')
                 close_started.append(time.perf_counter())
                 return dict(running_seen=True)
             closed = ci.run_gui(api, close_target, evidence, name='main-gui-directory-close-running', exercise=close_running, log_prefix='directory-close')

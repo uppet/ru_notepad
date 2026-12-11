@@ -267,6 +267,24 @@ class Contract(unittest.TestCase):
                 gui.choose_folder(api, SimpleNamespace(pid=77), 100, Path('folder'), busy_body='expected')
         self.assertEqual(state['clicked'], [])
 
+    def test_interruption_start_requires_current_scope_and_enabled_stop(self):
+        catalog = json.loads((gui.ROOT / 'locales/directory_search.json').read_text(encoding='utf-8'))
+        statuses = {key: catalog['directory.summary']['en'].format(catalog['directory.status_' + key]['en'], '{1}', '{2}').split('{1}', 1)[0]
+                    for key in ('running', 'complete', 'limited', 'failed')}
+        root, query = 'Folder: stress', 'Query: missing-stress-needle'
+        cases = [
+            ('Folder: cap\r\nQuery: x', 'Folder: Partial · 2000', False, 2000, False, False, 'limited', False),
+            (root + '-old\r\n' + query, 'Folder: Searching · 0', True, 0, False, True, 'running', False),
+            (root + '\r\n' + query, 'Folder: Searching · 0', False, 0, True, True, 'running', False),
+            (root + '\r\n' + query, 'Folder: Failed · 0', False, 0, True, True, 'failed', False),
+            (root + '\r\n' + query, 'Folder: Searching · 0', True, 0, True, True, 'running', True),
+        ]
+        for body, summary, enabled, rows, rm, qm, status, ready in cases:
+            with self.subTest(body=body, summary=summary, enabled=enabled):
+                self.assertEqual(gui.observe_search_start(body, summary, enabled, rows, root, query, statuses),
+                                 dict(root_matches=rm, query_matches=qm, status=status,
+                                      stop_enabled=enabled, rows=rows, ready=ready))
+
     def test_progress_records_only_completed_observations(self):
         progress = dict(checks={'owned_unicode_picker': True}, cases=[], cancellations=[], responses=[])
         with tempfile.TemporaryDirectory() as directory:
