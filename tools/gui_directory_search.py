@@ -544,13 +544,38 @@ def run(api, runtime, fixtures_dir, evidence):
         if (list_labels(api, hwnd), summary(), details()) != retained or documents() != before:
             raise RuntimeError('Folder picker Cancel changed previous directory results')
         checks['picker_cancel_preserves'] = True
-        query('edited-query'); api.command(hwnd, 112); activate(dirty); api.scalar(dirty, 0x102, ord('Z'), 1)
+        query('edited-query'); api.command(hwnd, 112); activate(dirty)
+        before_z = api.editor_bytes(hwnd)
+        position = api.scalar(dirty, 2008)
+        if before_z != b'dirty-only ' + sources['semantic/left/same.txt'] or not api.scalar(dirty, 2159):
+            raise RuntimeError('Directory undo fixture lost its initial dirty edit before Z')
+        if not 0 <= position <= len(before_z) or api.scalar(dirty, 2009) != position:
+            raise RuntimeError('Directory undo fixture requires a single insertion point')
+        # Scintilla coalesces adjacent typing, even across unrelated GUI work.
+        # Make Z a separate undo unit; exercise actual WM_CHAR and menu Undo.
+        api.scalar(dirty, 2078)  # SCI_BEGINUNDOACTION
+        try:
+            api.scalar(dirty, 0x102, ord('Z'), 1)
+        finally:
+            api.scalar(dirty, 2079)  # SCI_ENDUNDOACTION
         api.responsive(hwnd)
+        if api.editor_bytes(hwnd) != before_z[:position] + b'Z' + before_z[position:]:
+            raise RuntimeError('Directory undo fixture did not insert exactly Z')
         if (list_labels(api, hwnd), summary(), details()) != retained:
             raise RuntimeError('Query/tab/document edit made disk results stale')
+        phase('undo-retained-results')
         api.command(hwnd, 201)
-        if (list_labels(api, hwnd), summary(), details()) != retained or not api.scalar(dirty, 2159):
-            raise RuntimeError('Undo invalidated disk results or lost the dirty buffer')
+        after_undo = dict(results_equal=(list_labels(api, hwnd), summary(), details()) == retained,
+                          bytes_equal=api.editor(hwnd) == dirty and api.editor_bytes(hwnd) == before_z,
+                          still_modified=bool(api.scalar(dirty, 2159)))
+        progress['undo_observation'] = after_undo
+        phase('undo-retained-results')
+        if not after_undo['results_equal']:
+            raise RuntimeError('Undo changed the retained disk-search results')
+        if not after_undo['bytes_equal']:
+            raise RuntimeError('Undo did not restore the exact buffer bytes before Z')
+        if not after_undo['still_modified']:
+            raise RuntimeError('Undo unexpectedly cleared the prior unsaved-edit marker')
         checks['query_tab_edit_independent'] = True
         phase('disabled-navigation'); result_list = api.control(hwnd, LIST); api.scalar(result_list, 0x186, 0)
         if u.IsWindowEnabled(api.control(hwnd, OPEN)): raise RuntimeError('Directory result navigation enabled')

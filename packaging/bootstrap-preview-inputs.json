@@ -551,7 +551,7 @@
     },
     "tools/gui_directory_search.py": {
       "before": null,
-      "after": "f3dce37bcfd35fb512585a8669c4c5fadd0435011dafa9a9e75d005153766a79"
+      "after": "942c131318d707d07091e95816d48775b51bda18e728f6e4697b269a07c8fb15"
     },
     "tools/gui_eol_conversion.py": {
       "before": null,
