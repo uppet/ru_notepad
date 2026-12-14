@@ -2308,8 +2308,16 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
     若 设['value'] == '' 则 A 其 增 'uiPreference' 'system'. 然
     若 设['value'] != '' 且 设['value'] != 'system' 且 非 (本地 其 有语言 设['value']) 则 A 其 增 'uiPreference' 'en'. 然
     本地 其 设置 (偏好 其 决定 设['value'] (偏好 其 系统语言)).
-    若 显示 则 A 其 增 'fontPreference' (字体 其 载入 (最近 其 当前路径)).
-    另 A 其 增 'fontPreference' (字策 其 默认). 然
+    A 其 增 'fontPreference' (字策 其 默认).
+    # Preferences are optional: guard both registry path resolution and the read.
+    # A rejected isolated test selector must not retry against the real HKCU key.
+    若 显示 则
+        试
+            A 其 增 'fontPreference' (字体 其 载入 (最近 其 当前路径)).
+        救 原因
+            A 其 增 'fontPreference' (字策 其 默认).
+        终
+    然
     字偏 取 A 其 查 'fontPreference'.
     A 其 增 'effectiveFont' (字体 其 可用字族 字偏['family']).
     # Hidden native fixtures must not acquire new per-user persistence effects.

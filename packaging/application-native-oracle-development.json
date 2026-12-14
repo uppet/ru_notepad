@@ -68,15 +68,15 @@
   },
   "isolated_development_step_limit": 2000000,
   "analysis_step_limit": 2000000,
-  "actual_steps": 343830,
-  "elapsed_seconds": 14.763159,
+  "actual_steps": 343840,
+  "elapsed_seconds": 15.663605,
   "other_analysis_limits": "unchanged",
   "compiler_files_modified": false,
   "modules": 44,
   "shapes": 79,
   "callbacks": 2,
   "module_sha256": {
-    "app:src/main.ru": "c75347b7723812efdf4af8dc6533ac11b8f82ab0059c6dd873a05a1fc0ed5b66",
+    "app:src/main.ru": "41ed07fe0e3d283d05ee399d37650b98c48e47c25e009f374f5e82b169a68122",
     "compiler:rulang/stdlib/密.ru": "174a64c1c03499469ad825429db98577a314958cfb070d8c87bd03c4ca23700d",
     "app:src/i18n.ru": "e5ed0325977748d3567d60e61f13f17e3db31c8b5afa7c34eec5703d649cbe85",
     "app:src/i18n_catalog.ru": "e5ccc86651bd98b087dbeb696e463d32ac313a18cf75baab4248a4578079cc35",
@@ -121,5 +121,5 @@
     "app:src/associations_policy.ru": "02c96b9d8c38953d460ddac56fab08ac7b59a78bc840668152b3b14ce3a3382f",
     "app:src/file_drop.ru": "c61a8679075a971d5fdc9e0aac01d4adb6f9e143fb5c05abbb381b7124b5c9ec"
   },
-  "oracle_sha256": "f4753e973dc9dca7557fdf55612107630080560f375493ac6b86b65fb44e3c60"
+  "oracle_sha256": "90c08e1441f537d5f059fb824a18cf12367cc6363efa556a67e4938673ccace0"
 }

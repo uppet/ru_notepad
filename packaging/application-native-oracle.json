@@ -9,8 +9,8 @@
     {
       "scope": "app",
       "path": "src/main.ru",
-      "sha256": "c75347b7723812efdf4af8dc6533ac11b8f82ab0059c6dd873a05a1fc0ed5b66",
-      "git_blob": "140a94d26c6ef54adae10f46bae2b1e4f4f1e1c5"
+      "sha256": "41ed07fe0e3d283d05ee399d37650b98c48e47c25e009f374f5e82b169a68122",
+      "git_blob": "f6e231a8c848489d5f0c6c0ad7347c3db5ca32a9"
     },
     {
       "scope": "compiler",
