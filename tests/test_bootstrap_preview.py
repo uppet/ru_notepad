@@ -116,7 +116,8 @@ class PreviewContracts(unittest.TestCase):
         expected=['feature/bootstrap-llvm-preview-20261024','feature/bootstrap-llvm-preview-20261024-r1',
                   'feature/bootstrap-llvm-preview-20261024-r2','feature/bootstrap-llvm-preview-20261024-r3',
                   'feature/notepad-024-responsive-preview-20261026','wip','main',
-                  'feature/notepad-main-bootstrap-20261029','feature/notepad-all-languages-20261029']
+                  'feature/notepad-main-bootstrap-20261029','feature/notepad-all-languages-20261029',
+                  'feature/editor-font-20261211']
         def verify(text):
             match=re.search(r'^  push:\n    branches: \[(.*?)\]$',text,re.M)
             self.assertIsNotNone(match)
@@ -128,7 +129,8 @@ class PreviewContracts(unittest.TestCase):
         verify(workflow)
         for bad in (workflow.replace(', wip, main,',', main,'),workflow.replace(', main,',','),
                     workflow.replace(', feature/notepad-main-bootstrap-20261029,',','),
-                    workflow.replace(', feature/notepad-all-languages-20261029]',']'),
+                    workflow.replace(', feature/notepad-all-languages-20261029,',','),
+                    workflow.replace(', feature/editor-font-20261211]',']'),
                     workflow.replace('cancel-in-progress: false','cancel-in-progress: true'),
                     workflow.replace('timeout-minutes: 60','timeout-minutes: 90'),
                     workflow.replace('timeout-minutes: 90','timeout-minutes: 120')):
