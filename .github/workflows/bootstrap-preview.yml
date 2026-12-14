@@ -1,7 +1,7 @@
 name: Bootstrap LLVM editor preview
 on:
   push:
-    branches: [feature/bootstrap-llvm-preview-20261024, feature/bootstrap-llvm-preview-20261024-r1, feature/bootstrap-llvm-preview-20261024-r2, feature/bootstrap-llvm-preview-20261024-r3, feature/notepad-024-responsive-preview-20261026, wip, main, feature/notepad-main-bootstrap-20261029, feature/notepad-all-languages-20261029]
+    branches: [feature/bootstrap-llvm-preview-20261024, feature/bootstrap-llvm-preview-20261024-r1, feature/bootstrap-llvm-preview-20261024-r2, feature/bootstrap-llvm-preview-20261024-r3, feature/notepad-024-responsive-preview-20261026, wip, main, feature/notepad-main-bootstrap-20261029, feature/notepad-all-languages-20261029, feature/editor-font-20261211]
   workflow_dispatch:
 permissions:
   contents: read
@@ -261,6 +261,8 @@ jobs:
         run: python editor/tools/verify_bootstrap_editor_windows.py --config "$env:PREVIEW_OUTPUT/gate-config.json" --output "$env:PREVIEW_OUTPUT/smoke-acceptance.json"
       - name: Same-binary active GUI budgets, recent files, instance/tab and regex FIND acceptance
         run: python editor/tools/verify_bootstrap_product_windows.py --config "$env:PREVIEW_OUTPUT/gate-config.json" --output "$env:PREVIEW_OUTPUT/product"
+      - name: Native editor font chooser, existing tabs and restart
+        run: python editor/tools/gui_editor_font.py --runtime "$env:PREVIEW_OUTPUT/product/runtime" --evidence "$env:PREVIEW_OUTPUT/product/evidence/editor-font"
       - name: Package only the exact GUI-tested bootstrap preview and verify ZIP bytes
         run: python editor/tools/package_bootstrap_preview.py --config "$env:PREVIEW_OUTPUT/gate-config.json" --product-receipt "$env:PREVIEW_OUTPUT/product/product-preview.json" --mingw-root "${{ steps.msys2.outputs.msys2-location }}/mingw64" --output "$env:PREVIEW_OUTPUT/dist/ru_notepad-正则查找预览版-Windows-x64.zip"
       - name: Upload labelled preview package (not all-native release acceptance)

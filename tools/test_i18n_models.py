@@ -245,10 +245,16 @@ def validate_menu(source):
             搜索历史菜单 子 'replaceHistory' 'search.history_replace' 1720.
         然
         若 组位 == 4 则 扩展语法菜单 子. 然
+        若 组位 == 6 则 字体菜单 子. 然
         窗 其 菜单项 主 16 ((窗 其 UP) 其 重释 子) (本地 其 文本 组键们[组位]).
         子 取 空.
         组位 取 组位+1.
         环
+    ''')
+    require_wiring(function_body(source, '字体菜单'), '''
+        窗 其 菜单项 子 0 806 (本地 其 文本 'font.choose').
+        窗 其 菜单项 子 0 807 (本地 其 文本 'font.reset').
+        窗 其 菜单项 父 16 ((窗 其 UP) 其 重释 子) (本地 其 文本 'font.menu').
     ''')
     return actual
 

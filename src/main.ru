@@ -11,6 +11,8 @@
 布局策 取 外言 'i18n_layout.ru'.
 窗 取 外言 'win32.ru'.
 编 取 外言 'editor.ru'.
+字体 取 外言 'editor_font.ru'.
+字策 取 外言 'editor_font_policy.ru'.
 行作 取 外言 'line_operations.ru'.
 行序 取 外言 'line_ordering.ru'.
 寻史 取 外言 'search_history.ru'.
@@ -28,7 +30,7 @@
 关联 取 外言 'associations.ru'.
 拖放 取 外言 'file_drop.ru'.
 修改头 取 密 其 结构 [['header',窗 其 NMHDR],['position',窗 其 IP],['ch',窗 其 I],['modifiers',窗 其 I],['modificationType',窗 其 I],['text',窗 其 PTR],['length',窗 其 IP],['linesAdded',窗 其 IP],['message',窗 其 I],['wParam',窗 其 UP],['lParam',窗 其 IP],['line',窗 其 IP],['foldLevelNow',窗 其 I],['foldLevelPrev',窗 其 I],['margin',窗 其 I]].
-A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regexZero':空,'regexAnchor':-1,'regexCaret':-1,'regexEditor':'','regexIdentity':-1,'regexCase':1,'regexWhole':0,'regexNotice':'','resultMode':'open','directorySearch':空,'directoryDetail':'','directoryHeader':'','directorySignature':'','directoryLanguage':'','resultDetails':空,'openSearch':空,'openSearchVisible':假,'openSearchRows':0,'openSearchTick':假,'resultList':空,'resultSummary':空,'resultOpen':空,'resultStop':空,'resultHide':空,'searchScope':'document','scopeEditor':'','scopeRevision':0,'scopeStart':0,'scopeEnd':0,'scopeLabel':'','scope':空,'findHistory':[],'replaceHistory':[],'orderNotice':假,'lineNotice':假,'modalDepth':0,'openFinalizing':假,'handoffReject':假,'cleanupActive':假,'cleanupRetrying':假,'cleanupPending':假,'singlePreference':真,'singleState':空,'singleDeferredShow':假,'handoffPending':[],'closeRun':空,'tabMenuOpen':假,'recentItems':[],'recentError':0,'recentReader':空,'recentWriter':空,'window':空,'instance':空,'tabs':空,'status':空,'uiPreference':'system','docs':[],'active':-1,'ready':假,'search':假,'find':空,'replace':空,'previous':空,'whole':空,'searchWrap':空,'next':空,'one':空,'all':空,'case':空,'hide':空,'counter':0,'wrap':假,'busy':假,'shutdownBlocked':假,'visible':假,'syntaxWarning':'','cancel':空,'operation':空,'queue':[],'locks':[],'cancelRequested':假,'inTick':假,'closeIndex':-1,'errors':[],'lastOutcome':'','lastReader':空,'lastWriter':空,'ticks':0,'syntaxTimer':假,'syntaxGeneration':0,'syntaxQueued':0,'syntaxPosts':0,'syntaxContinuations':0,'syntaxYields':0,'syntaxEntryYields':0,'syntaxPostYields':0,'syntaxStale':0,'syntaxTick':假,'syntaxNext':0,'syntaxTicks':0,'syntaxWorkMs':0,'syntaxMaxTickMs':0,'syntaxGapMs':0,'syntaxMaxGapMs':0,'syntaxLastEndMs':0,'syntaxTextNotifications':0,'syntaxStyleNotifications':0,'syntaxFoldNotifications':0,'syntaxSnapshots':0,'markdownDiagnosticEnabled':假,'markdownDiagnosticFailed':假,'markdownDiagnosticNext':0,'markdownDiagnosticSeq':0,'markdownDiagnosticIdentity':0,'markdownDiagnosticPending':真,'markdownDiagnosticText':'','statusBase':'','statusOwner':''}.
+A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regexZero':空,'regexAnchor':-1,'regexCaret':-1,'regexEditor':'','regexIdentity':-1,'regexCase':1,'regexWhole':0,'regexNotice':'','resultMode':'open','directorySearch':空,'directoryDetail':'','directoryHeader':'','directorySignature':'','directoryLanguage':'','resultDetails':空,'openSearch':空,'openSearchVisible':假,'openSearchRows':0,'openSearchTick':假,'resultList':空,'resultSummary':空,'resultOpen':空,'resultStop':空,'resultHide':空,'searchScope':'document','scopeEditor':'','scopeRevision':0,'scopeStart':0,'scopeEnd':0,'scopeLabel':'','scope':空,'findHistory':[],'replaceHistory':[],'orderNotice':假,'lineNotice':假,'modalDepth':0,'openFinalizing':假,'handoffReject':假,'cleanupActive':假,'cleanupRetrying':假,'cleanupPending':假,'singlePreference':真,'singleState':空,'singleDeferredShow':假,'handoffPending':[],'closeRun':空,'tabMenuOpen':假,'recentItems':[],'recentError':0,'recentReader':空,'recentWriter':空,'window':空,'instance':空,'tabs':空,'status':空,'uiPreference':'system','fontPreference':空,'effectiveFont':'Consolas','docs':[],'active':-1,'ready':假,'search':假,'find':空,'replace':空,'previous':空,'whole':空,'searchWrap':空,'next':空,'one':空,'all':空,'case':空,'hide':空,'counter':0,'wrap':假,'busy':假,'shutdownBlocked':假,'visible':假,'syntaxWarning':'','cancel':空,'operation':空,'queue':[],'locks':[],'cancelRequested':假,'inTick':假,'closeIndex':-1,'errors':[],'lastOutcome':'','lastReader':空,'lastWriter':空,'ticks':0,'syntaxTimer':假,'syntaxGeneration':0,'syntaxQueued':0,'syntaxPosts':0,'syntaxContinuations':0,'syntaxYields':0,'syntaxEntryYields':0,'syntaxPostYields':0,'syntaxStale':0,'syntaxTick':假,'syntaxNext':0,'syntaxTicks':0,'syntaxWorkMs':0,'syntaxMaxTickMs':0,'syntaxGapMs':0,'syntaxMaxGapMs':0,'syntaxLastEndMs':0,'syntaxTextNotifications':0,'syntaxStyleNotifications':0,'syntaxFoldNotifications':0,'syntaxSnapshots':0,'markdownDiagnosticEnabled':假,'markdownDiagnosticFailed':假,'markdownDiagnosticNext':0,'markdownDiagnosticSeq':0,'markdownDiagnosticIdentity':0,'markdownDiagnosticPending':真,'markdownDiagnosticText':'','statusBase':'','statusOwner':''}.
 
 # Admission barrier across native modal loops. No unacknowledged raw pointers retained.
 算 界面弹窗 主窗, 文 为 句, 标题 为 句, 类型 为 数:
@@ -1082,7 +1084,8 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
     语言 取 'plain'.
     若 非 大型 则 语言 取 选择语法 柄 (语 其 识别 路). 然
     结果失效.
-    文档 取 {'editor':柄,'path':路,'untitledNumber':序,'name':名,'encoding':编码,'bom':BOM,'stamp':戳,'fileIdentity':身份,'encodingDirty':假,'label':'','wrap':假,'language':语言,'markdownFolds':真,'large':大型,'revision':0}.
+    文档 取 {'editor':柄,'path':路,'untitledNumber':序,'name':名,'encoding':编码,'bom':BOM,'stamp':戳,'fileIdentity':身份,'encodingDirty':假,'label':'','wrap':假,'language':语言,'markdownFolds':真,'large':大型,'revision':0,'lineMarginDigits':6}.
+    刷新行号栏 文档 假.
     项 取 (窗 其 TCITEM) 其 新建.
     存 取 空.
     试
@@ -1109,11 +1112,53 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
     若 (窗 其 发送 柄 2378 0 0) 其 数 != 3 则 卒 'Scintilla did not retain the text modification notification mask.'. 然
     得 空.
 法
+算 创建编辑器:
+    偏好 取 A 其 查 'fontPreference'.
+    得 编 其 创建字体 (A 其 查 'window') (A 其 查 'instance') (1001+(A 其 查 'counter')) (A 其 查 'effectiveFont') 偏好['size10'].
+法
+算 刷新行号栏 文档, 强制 为 事实:
+    柄 取 文档 其 查 'editor'.
+    位数 取 字策 其 行号位数 ((窗 其 发送 柄 2154 0 0) 其 数).
+    若 强制 或 (文档 其 查 'lineMarginDigits') != 位数 则
+        编 其 行号栏 柄 位数.
+        文档 其 增 'lineMarginDigits' 位数.
+    然
+    得 空.
+法
+算 界面字体对话:
+    A 其 增 'modalDepth' ((A 其 查 'modalDepth')+1).
+    果盒 取 [空].
+    试
+        偏好 取 A 其 查 'fontPreference'.
+        果盒[0] 取 字体 其 选择 (A 其 查 'window') (A 其 查 'effectiveFont') 偏好['size10'].
+    救 原因
+        A 其 增 'modalDepth' ((A 其 查 'modalDepth')-1).
+        卒 原因.
+    终
+    A 其 增 'modalDepth' ((A 其 查 'modalDepth')-1).
+    得 果盒[0].
+法
+算 应用字体 偏好:
+    存码 取 字体 其 保存 (最近 其 当前路径) 偏好['family'] 偏好['size10'].
+    若 存码 != 0 则 卒 (本地 其 格式 'font.save_failed' ([存码])). 然
+    A 其 增 'fontPreference' 偏好.
+    字族 取 字体 其 可用字族 偏好['family'].
+    A 其 增 'effectiveFont' 字族.
+    文们 取 A 其 查 'docs'.
+    位 取 0.
+    循 文们 其 量 次
+        文档 取 文们[位].
+        编 其 更换字体 (文档 其 查 'editor') 字族 偏好['size10'].
+        刷新行号栏 文档 真.
+        位 取 位+1.
+    环
+    得 空.
+法
 算 新页 路 为 句, 文 为 句, 编码, BOM, 戳 为 句:
     若 A 其 查 'busy' 则 卒 (本地 其 文本 'error.main.operation_busy'). 然
     若 ((A 其 查 'docs') 其 量) >= 64 则 卒 (本地 其 文本 'error.main.document_limit'). 然
     编 其 验文本 文.
-    柄 取 编 其 创建 (A 其 查 'window') (A 其 查 'instance') (1001+(A 其 查 'counter')).
+    柄 取 创建编辑器.
     试
         配置修改通知 柄.
         拖放 其 启用编辑器 柄 (A 其 查 'window').
@@ -1390,7 +1435,7 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
         A 其 增 'lastOutcome' 'declined'.
         得 空.
     然
-    柄 取 编 其 创建 (A 其 查 'window') (A 其 查 'instance') (1001+(A 其 查 'counter')).
+    柄 取 创建编辑器.
     操 其 增 'editor' 柄.
     配置修改通知 柄.
     拖放 其 启用编辑器 柄 (A 其 查 'window').
@@ -1777,6 +1822,13 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
         若 位 < (项们 其 量) 则 打开 项们[位][0] 项们[位][1]. 然
         得 空.
     然
+    若 号 == 806 或 号 == 807 则
+        字偏 取 空.
+        若 号 == 806 则 字偏 取 界面字体对话.
+        另 字偏 取 字策 其 默认. 然
+        若 字偏 != 空 则 应用字体 字偏. 然
+        得 空.
+    然
     若 号 == 805 则
         新偏好 取 非 (A 其 查 'singlePreference').
         存码 取 单设 其 保存偏好 新偏好.
@@ -2008,6 +2060,18 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
     环
     得 空.
 法
+算 字体菜单 父:
+    子 取 窗 其 成功 ((窗 其 CreatePopupMenu) 其 调用 []) 'CreatePopupMenu(font)'.
+    试
+        窗 其 菜单项 子 0 806 (本地 其 文本 'font.choose').
+        窗 其 菜单项 子 0 807 (本地 其 文本 'font.reset').
+        窗 其 菜单项 父 16 ((窗 其 UP) 其 重释 子) (本地 其 文本 'font.menu').
+    救 原因
+        窗 其 结果 ((窗 其 DestroyMenu) 其 调用 [子]).
+        卒 原因.
+    终
+    得 空.
+法
 算 菜单:
     # Parallel primitive arrays keep the pinned compiler's ABI analysis bounded.
     组键们 取 ['menu.file', 'menu.edit', 'menu.search', 'menu.encoding', 'menu.language', 'menu.view', 'menu.settings', 'menu.ui_language', 'menu.help'].
@@ -2054,6 +2118,7 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
                 搜索历史菜单 子 'replaceHistory' 'search.history_replace' 1720.
             然
             若 组位 == 4 则 扩展语法菜单 子. 然
+            若 组位 == 6 则 字体菜单 子. 然
             窗 其 菜单项 主 16 ((窗 其 UP) 其 重释 子) (本地 其 文本 组键们[组位]).
             # The root now owns this submenu; cleanup must not free it twice.
             子 取 空.
@@ -2167,6 +2232,7 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
                 码 取 (头 其 读 'code') 其 数.
                 头 其 关闭.
                 文档 取 所属文档 来源.
+                若 文档 != 空 且 码 == 2018 则 刷新行号栏 文档 真. 然
                 若 文档 != 空 且 (码 == 2008 或 码 == 2000 或 码 == 2010) 则
                     修改 取 修改头 其 新建.
                     窗 其 结果 ((窗 其 RtlMoveMemory) 其 调用 [修改,((窗 其 PTR) 其 重释 长参),(修改头 其 大小)]).
@@ -2184,6 +2250,7 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
                     若 码 == 2008 且 (类型 其 位段 0 2) != 0 则
                         若 (A 其 查 'scopeEditor') == (来源 其 句) 则 搜索失效. 然
                         文档 其 增 'revision' ((文档 其 查 'revision')+1).
+                        若 行变 != 0 则 刷新行号栏 文档 假. 然
                         结果失效.
                         语 其 变化 来源 位置 长度 行变 (类型 其 数).
                         安排语法.
@@ -2241,6 +2308,10 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
     若 设['value'] == '' 则 A 其 增 'uiPreference' 'system'. 然
     若 设['value'] != '' 且 设['value'] != 'system' 且 非 (本地 其 有语言 设['value']) 则 A 其 增 'uiPreference' 'en'. 然
     本地 其 设置 (偏好 其 决定 设['value'] (偏好 其 系统语言)).
+    若 显示 则 A 其 增 'fontPreference' (字体 其 载入 (最近 其 当前路径)).
+    另 A 其 增 'fontPreference' (字策 其 默认). 然
+    字偏 取 A 其 查 'fontPreference'.
+    A 其 增 'effectiveFont' (字体 其 可用字族 字偏['family']).
     # Hidden native fixtures must not acquire new per-user persistence effects.
     # Explicit test readers/writers still permit isolated registry verification.
     若 (A 其 查 'recentReader') == 空 则

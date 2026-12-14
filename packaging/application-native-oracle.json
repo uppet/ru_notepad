@@ -9,8 +9,8 @@
     {
       "scope": "app",
       "path": "src/main.ru",
-      "sha256": "e4a9abbfa4461e5dfb68798dc910bc6ab565a0f46d2e923349288c95c7ce3c95",
-      "git_blob": "af6eec6b8d4b40052da2ac43757866e794897302"
+      "sha256": "c75347b7723812efdf4af8dc6533ac11b8f82ab0059c6dd873a05a1fc0ed5b66",
+      "git_blob": "140a94d26c6ef54adae10f46bae2b1e4f4f1e1c5"
     },
     {
       "scope": "compiler",
@@ -27,8 +27,8 @@
     {
       "scope": "app",
       "path": "src/i18n_catalog.ru",
-      "sha256": "6e1ce35b4a546aa23a68ccd8bfb0142b091136159f7831287708fa18daae0d87",
-      "git_blob": "49b563f3c2598bbf2bf157a26726d35d320c3524"
+      "sha256": "e5ccc86651bd98b087dbeb696e463d32ac313a18cf75baab4248a4578079cc35",
+      "git_blob": "3ddb3dd6d612a47b3b53c05bb0b91f359449414e"
     },
     {
       "scope": "app",
@@ -105,8 +105,20 @@
     {
       "scope": "app",
       "path": "src/editor.ru",
-      "sha256": "79a82083cd21012e92ae7aa0e33f77d13a0ab4698e6f67f3c5a2d83e1b7dc889",
-      "git_blob": "fe4f11ca563e3c5657aa6ab88bcda026733dba57"
+      "sha256": "4ad90534064eb5b998ef8ee52424e8a51b14665b55716fa5ef4eece36f243714",
+      "git_blob": "296cc191d4ea1430c6dd483ee792df7a4ce3a301"
+    },
+    {
+      "scope": "app",
+      "path": "src/editor_font_policy.ru",
+      "sha256": "e0c13a9e1cfb4184f3629af770621c4b44d10c2cfc3d980500d2c2e0e6ef3975",
+      "git_blob": "eecd4c5e17bc02df16425956afbbff6f35b057c9"
+    },
+    {
+      "scope": "app",
+      "path": "src/editor_font.ru",
+      "sha256": "56edb6b5fa090dcb8eaa2de454f9a4afd12825508690248579745006e7c10529",
+      "git_blob": "9747fc206d0c47c507bfe6368b9e70dc64b1a912"
     },
     {
       "scope": "app",
@@ -263,6 +275,14 @@
     {
       "result": "i32",
       "parameters": [
+        "i32",
+        "i32",
+        "i32"
+      ]
+    },
+    {
+      "result": "i32",
+      "parameters": [
         "u32",
         "u32",
         "指针",
@@ -313,6 +333,14 @@
         "i32",
         "i32",
         "i32"
+      ]
+    },
+    {
+      "result": "i32",
+      "parameters": [
+        "指针",
+        "i32",
+        "指针"
       ]
     },
     {

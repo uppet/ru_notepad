@@ -1,0 +1,47 @@
+{
+  "font.choose": {
+    "en": "Default editor &font…",
+    "zh-CN": "默认编辑器字体(&F)…",
+    "ja": "エディターのフォント(&F)…",
+    "ko": "편집기 글꼴(&F)…",
+    "es": "&Fuente del editor…",
+    "ru": "Шрифт редактора(&F)…",
+    "it": "&Carattere dell’editor…"
+  },
+  "font.reset": {
+    "en": "Reset editor font",
+    "zh-CN": "重置编辑器字体",
+    "ja": "エディターのフォントをリセット",
+    "ko": "편집기 글꼴 재설정",
+    "es": "Restablecer fuente del editor",
+    "ru": "Сбросить шрифт редактора",
+    "it": "Ripristina carattere dell’editor"
+  },
+  "font.dialog_failed": {
+    "en": "Windows could not open or apply the font selection.",
+    "zh-CN": "Windows 无法打开字体对话框或使用所选字体。",
+    "ja": "Windows でフォントの選択を開けないか、選んだフォントを使用できません。",
+    "ko": "Windows에서 글꼴 선택 창을 열거나 선택한 글꼴을 사용할 수 없습니다.",
+    "es": "Windows no pudo abrir el selector ni usar la fuente elegida.",
+    "ru": "Windows не удалось открыть окно выбора или использовать выбранный шрифт.",
+    "it": "Windows non ha potuto aprire la scelta del carattere o usare quello selezionato."
+  },
+  "font.save_failed": {
+    "en": "Could not save the editor font (Windows error {0}).",
+    "zh-CN": "无法保存编辑器字体（Windows 错误 {0}）。",
+    "ja": "エディターのフォントを保存できませんでした（Windows エラー {0}）。",
+    "ko": "편집기 글꼴을 저장하지 못했습니다(Windows 오류 {0}).",
+    "es": "No se pudo guardar la fuente del editor (error de Windows {0}).",
+    "ru": "Не удалось сохранить шрифт редактора (ошибка Windows {0}).",
+    "it": "Impossibile salvare il carattere dell’editor (errore Windows {0})."
+  },
+  "font.menu": {
+    "en": "&Style configurator",
+    "zh-CN": "样式配置器(&S)",
+    "ja": "スタイル設定(&S)",
+    "ko": "스타일 설정(&S)",
+    "es": "Configurador de &estilos",
+    "ru": "Настройка стилей(&S)",
+    "it": "Configurazione &stili"
+  }
+}

@@ -27,7 +27,7 @@ import package as legacy_package
 import preview_language_sample as language_sample
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIEW_DOCS = ('bootstrap-llvm-preview.md', 'recent-files.md', 'single-instance-and-tabs.md', 'language-highlighting.md', 'eol-conversion.md', 'line-operations.md', 'line-ordering.md', 'literal-search.md', 'open-document-search.md', 'regex-search.md', 'directory-search.md', 'compiler-feedback-directory-search.md')
+PREVIEW_DOCS = ('bootstrap-llvm-preview.md', 'recent-files.md', 'single-instance-and-tabs.md', 'language-highlighting.md', 'eol-conversion.md', 'line-operations.md', 'line-ordering.md', 'literal-search.md', 'open-document-search.md', 'regex-search.md', 'directory-search.md', 'compiler-feedback-directory-search.md', 'editor-font.md')
 
 
 def verify_zip(path, files):
@@ -178,6 +178,7 @@ def package(config, product_receipt, output, mingw_root):
             'Find in Folder searches disk text recursively with exact-case literal matching.\n'
             'Directory results are list-only: no activation, snapshot tabs or cross-file replacement.\n'
             'See docs/directory-search.md for supported encodings, exclusions and resource limits.\n'
+            'Settings > Style configurator changes the default editor font and point size. See docs/editor-font.md.\n'
             'The real Windows directory, regex FIND, language menu and lexical gates are mandatory.\n'
             'The same EXE and DLL bytes passed B7 functional smoke, the four existing product GUI\n'
             'gates (active-stage budgets unchanged), recent-file checks, and the instance_tabs GUI gate.\n'

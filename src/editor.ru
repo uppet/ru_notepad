@@ -3,24 +3,29 @@
 本地 取 外言 'i18n.ru'.
 密 取 外言 '如:密'.
 窗 取 外言 'win32.ru'.
+字策 取 外言 'editor_font_policy.ru'.
 _范围型 取 密 其 结构 [['start',窗 其 IP],['end',窗 其 IP],['text',窗 其 PTR]].
 _块长 取 65536.
 大文件模式字节 取 32000000.
 
 算 创建 父, 实例, 号:
+    偏好 取 字策 其 默认.
+    得 创建字体 父 实例 号 偏好['family'] 偏好['size10'].
+法
+算 创建字体 父, 实例, 号, 字族 为 句, 大小 为 数:
     柄 取 窗 其 控制 父 实例 'Scintilla' '' 1073807360 号.
     试
         _新文档 柄 假.
         窗 其 发送 柄 2037 65001 0. # SCI_SETCODEPAGE UTF-8
-        窗 其 发文 柄 2056 32 'Consolas'.
-        窗 其 发送 柄 2055 32 11.
+        窗 其 发文 柄 2056 32 字族. # SCI_STYLESETFONT
+        窗 其 发送 柄 2061 32 (大小*10). # SCI_STYLESETSIZEFRACTIONAL
         窗 其 发送 柄 2051 32 2039583. # charcoal foreground
         窗 其 发送 柄 2052 32 16777215.
         窗 其 发送 柄 2050 0 0. # STYLECLEARALL
         窗 其 发送 柄 2240 0 1. # line-number margin
-        窗 其 发送 柄 2242 0 56.
         窗 其 发送 柄 2051 33 8947848.
         窗 其 发送 柄 2052 33 16448250.
+        行号栏 柄 6.
         窗 其 发送 柄 2036 4 0.
         窗 其 发送 柄 2124 0 0. # spaces for indentation
         窗 其 发送 柄 2132 1 0. # indentation guides
@@ -32,6 +37,40 @@ _块长 取 65536.
         卒 原因.
     终
     得 柄.
+法
+# Fonts are inherited by every existing style in this version. Set exactly
+# two fields rather than STYLECLEARALL, lexer reassignment, or text reloading.
+算 更换字体 柄, 字族 为 句, 大小 为 数:
+    存 取 密 其 UTF8 字族.
+    试
+        样式 取 0.
+        循 256 次
+            窗 其 发指 柄 2056 样式 存.
+            窗 其 发送 柄 2061 样式 (大小*10).
+            样式 取 样式+1.
+        环
+    救 原因
+        存 其 关闭.
+        卒 原因.
+    终
+    存 其 关闭.
+    得 空.
+法
+算 行号栏 柄, 位数 为 数:
+    # Use STYLE_LINENUMBER and the widest digit so proportional fonts work.
+    # A small 56px floor keeps compact default layouts familiar.
+    数列 取 '0123456789'.
+    位 取 0. 字宽 取 0.
+    循 10 次
+        宽 取 (窗 其 发文 柄 2276 33 数列[位]) 其 数.
+        若 宽 > 字宽 则 字宽 取 宽. 然
+        位 取 位+1.
+    环
+    留白 取 (窗 其 发文 柄 2276 33 ' ') 其 数.
+    栏宽 取 位数*字宽+2*留白.
+    若 栏宽 < 56 则 栏宽 取 56. 然
+    若 (窗 其 发送 柄 2243 0 0) 其 数 != 栏宽 则 窗 其 发送 柄 2242 0 栏宽. 然
+    得 空.
 法
 算 检查状态 柄:
     码 取 (窗 其 发送 柄 2383 0 0) 其 数.
