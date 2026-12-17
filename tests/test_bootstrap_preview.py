@@ -117,7 +117,7 @@ class PreviewContracts(unittest.TestCase):
                   'feature/bootstrap-llvm-preview-20261024-r2','feature/bootstrap-llvm-preview-20261024-r3',
                   'feature/notepad-024-responsive-preview-20261026','wip','main',
                   'feature/notepad-main-bootstrap-20261029','feature/notepad-all-languages-20261029',
-                  'feature/editor-font-20261211']
+                  'feature/editor-font-20261211','feature/post-link-smoke-20261217']
         def verify(text):
             match=re.search(r'^  push:\n    branches: \[(.*?)\]$',text,re.M)
             self.assertIsNotNone(match)
@@ -130,11 +130,89 @@ class PreviewContracts(unittest.TestCase):
         for bad in (workflow.replace(', wip, main,',', main,'),workflow.replace(', main,',','),
                     workflow.replace(', feature/notepad-main-bootstrap-20261029,',','),
                     workflow.replace(', feature/notepad-all-languages-20261029,',','),
-                    workflow.replace(', feature/editor-font-20261211]',']'),
+                    workflow.replace(', feature/editor-font-20261211,',','),
+                    workflow.replace(', feature/post-link-smoke-20261217]',']'),
                     workflow.replace('cancel-in-progress: false','cancel-in-progress: true'),
                     workflow.replace('timeout-minutes: 60','timeout-minutes: 90'),
                     workflow.replace('timeout-minutes: 90','timeout-minutes: 120')):
             with self.assertRaises(AssertionError):verify(bad)
+
+    def test_post_link_startup_is_early_and_preserves_full_acceptance(self):
+        workflow=(Path(__file__).resolve().parents[1]/'.github/workflows/bootstrap-preview.yml').read_text()
+        steps=re.findall(r'^      - name: (.+)$',workflow,re.M)
+        link=steps.index('Compile editor and probes using actual stage3 LLVM backend')
+        self.assertEqual(steps[link:link+7], [
+            'Compile editor and probes using actual stage3 LLVM backend',
+            'Fail fast on linked Windows startup and invalid preference reads',
+            'Actual stage3 original, instance/tab and regex fixtures with exact runtime DLLs',
+            'B7 functional smoke only',
+            'Same-binary active GUI budgets, recent files, instance/tab and regex FIND acceptance',
+            'Native editor font chooser, existing tabs and restart',
+            'Package only the exact GUI-tested bootstrap preview and verify ZIP bytes',
+        ])
+        early=workflow.split(steps[link+1]+'\n',1)[1].split('      - name:',1)[0]
+        self.assertIn('gate-config.json',early)
+        self.assertIn('startup-smoke',early)
+        self.assertNotIn('continue-on-error',early)
+        self.assertNotIn('if:',early)
+        self.assertIn('ru-bootstrap-preview/**/*.json',workflow)
+        self.assertIn('ru-bootstrap-preview/**/*.log',workflow)
+
+    def test_post_link_failure_keeps_separate_startup_evidence(self):
+        import os
+        import verify_bootstrap_startup_windows as startup
+        root=self.root
+        proof=root/'compile-proof.json';proof.write_bytes(b'proof fixture')
+        runtime=root/'static';runtime.mkdir()
+        for name in ('ru_notepad.exe',*startup.DLLS):
+            (runtime/name).write_bytes(name.encode())
+        app={'schema':'ru-notepad-bootstrap-llvm-build-v1',
+             'status':'built-not-runtime-accepted-not-publishable','entry_source':'src/main.ru',
+             'source_pins':{'app_source':{'commit':'test'}},'source_sha256':{'app_source':{}},
+             'compile_proof_sha256':build.sha(proof),'final_binary':build.identity(runtime/'ru_notepad.exe')}
+        deps={'schema':'ru-notepad-bootstrap-dependencies-v1','status':'built-not-runtime-accepted',
+              'app_source':app['source_pins']['app_source'],'source_sha256':{},
+              'binaries':{name:build.identity(runtime/name) for name in startup.DLLS}}
+        config={}
+        for key,value in (('app_receipt',app),('dependencies_receipt',deps)):
+            path=root/(key+'.json');path.write_text(json.dumps(value));config[key]=str(path)
+        conf=root/'gate-config.json';conf.write_text(json.dumps(config))
+        observed=[]
+        def run(api,binary,log_dir,*,name,arguments,exercise,log_prefix):
+            key=os.environ.get('RU_NOTEPAD_RECENT_TEST_KEY')
+            observed.append((name,key))
+            self.assertEqual(arguments[0],'--multi-instance')
+            self.assertTrue(arguments[1].is_file())
+            self.assertEqual(build.sha(binary/'ru_notepad.exe'),app['final_binary']['sha256'])
+            if key=='invalid/slash':
+                return {'passed':False,'cleanup_killed':True,'error':'synthetic startup failure'}
+            exercise(None,None)
+            return {'passed':True,'cleanup_killed':False,'exit_code':0}
+        output=root/'startup'
+        api=SimpleNamespace(responsive=lambda *_:None)
+        with patch.object(startup.sys,'platform','win32'), patch.object(startup.platform,'machine',return_value='AMD64'), \
+                patch.object(startup,'isolated_settings',return_value=nullcontext()), \
+                patch.object(startup.ci,'Windows',return_value=api), patch.object(startup.ci,'wait_gui'), \
+                patch.object(startup.ci,'run_gui',side_effect=run), \
+                patch.dict(os.environ,{'RU_NOTEPAD_RECENT_TEST_KEY':'test_fixture'}):
+            with self.assertRaisesRegex(InvalidProvenance,'synthetic startup failure'):
+                startup.verify(conf,output)
+            (runtime/'Scintilla.dll').write_bytes(b'mutated')
+            with self.assertRaises(InvalidProvenance):
+                startup.verify(conf,root/'tampered')
+        self.assertEqual(observed,[('startup-normal','test_fixture'),
+                                   ('startup-rejected-preferences','invalid/slash')])
+        report=json.loads((output/'startup-smoke.json').read_text())
+        self.assertEqual(report['status'],'failed')
+        self.assertEqual(report['phase'],'rejected-preferences')
+        self.assertTrue(report['phases'][0]['file_opened_byte_exact'])
+        self.assertFalse(report['phases'][1]['file_opened_byte_exact'])
+        self.assertEqual(len(report['runtime_sha256']),4)
+        self.assertFalse(list(output.rglob('product-preview.json')))
+        self.assertFalse(list(output.rglob('*.zip')))
+        tampered=json.loads((root/'tampered'/'startup-smoke.json').read_text())
+        self.assertEqual(tampered['phase'],'validate-runtime')
+        self.assertNotIn('runtime_sha256',tampered)
 
     def test_workflow_job_env_contexts_and_runtime_output_initialization(self):
         workflow=(Path(__file__).resolve().parents[1]/'.github/workflows/bootstrap-preview.yml').read_text()

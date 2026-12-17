@@ -777,6 +777,10 @@
       "before": null,
       "after": "65b6415610627c4505d09f557c4949fa628e98533d6e648e98467b55537a148a"
     },
+    "tools/verify_bootstrap_startup_windows.py": {
+      "before": null,
+      "after": "b1e36098cd94fd722da6c5f9aee62ea8acc1f01701eac30247ca1ca0ad9c5102"
+    },
     "tools/verify_directory_io_windows.py": {
       "before": null,
       "after": "f72116d64b39897860e2645e7fe88e6a3742bf348bd9ba6f3b697282cface4e6"

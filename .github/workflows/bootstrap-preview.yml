@@ -1,7 +1,7 @@
 name: Bootstrap LLVM editor preview
 on:
   push:
-    branches: [feature/bootstrap-llvm-preview-20261024, feature/bootstrap-llvm-preview-20261024-r1, feature/bootstrap-llvm-preview-20261024-r2, feature/bootstrap-llvm-preview-20261024-r3, feature/notepad-024-responsive-preview-20261026, wip, main, feature/notepad-main-bootstrap-20261029, feature/notepad-all-languages-20261029, feature/editor-font-20261211]
+    branches: [feature/bootstrap-llvm-preview-20261024, feature/bootstrap-llvm-preview-20261024-r1, feature/bootstrap-llvm-preview-20261024-r2, feature/bootstrap-llvm-preview-20261024-r3, feature/notepad-024-responsive-preview-20261026, wip, main, feature/notepad-main-bootstrap-20261029, feature/notepad-all-languages-20261029, feature/editor-font-20261211, feature/post-link-smoke-20261217]
   workflow_dispatch:
 permissions:
   contents: read
@@ -255,6 +255,8 @@ jobs:
         run: python editor/tools/prepare_bootstrap_dependencies.py --config "$env:PREVIEW_OUTPUT/base-config.json" --output "$env:PREVIEW_OUTPUT/dependencies"
       - name: Compile editor and probes using actual stage3 LLVM backend
         run: python editor/tools/prepare_bootstrap_preview.py build --output "$env:PREVIEW_OUTPUT"
+      - name: Fail fast on linked Windows startup and invalid preference reads
+        run: python editor/tools/verify_bootstrap_startup_windows.py --config "$env:PREVIEW_OUTPUT/gate-config.json" --output "$env:PREVIEW_OUTPUT/startup-smoke"
       - name: Actual stage3 original, instance/tab and regex fixtures with exact runtime DLLs
         run: python editor/tools/verify_bootstrap_recent_policies.py --config "$env:PREVIEW_OUTPUT/gate-config.json" --output "$env:PREVIEW_OUTPUT/recent-fixtures"
       - name: B7 functional smoke only
