@@ -13,7 +13,8 @@ from gui_instance_tabs import _copy_runtime, _post_command, _wait, isolated_sett
 
 CHOOSE, RESET, NEW, NEXT_TAB, UNDO = 806, 807, 101, 112, 201
 STYLE_SIZE_FRACTIONAL, MARGIN_WIDTH, GET_ZOOM = 2062, 2243, 2374
-CB_FINDSTRINGEXACT, CB_SETCURSEL = 0x158, 0x14E
+CB_FINDSTRINGEXACT, CB_SETCURSEL, CB_GETCURSEL = 0x158, 0x14E, 0x147
+POINT_X_FROM_POSITION = 2164
 FAMILY, SIZE = 0x470, 0x472  # standard Win32 Font dialog combo boxes
 
 
@@ -30,7 +31,7 @@ def read_preference():
         return winreg.QueryValueEx(key, 'EditorFontV1')
 
 
-def choose(api, process, hwnd, *, apply):
+def choose(api, process, hwnd, *, apply, family='Arial', size='24', expected=None):
     u = api.user
     u.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
     u.GetWindow.restype = wintypes.HWND
@@ -53,13 +54,18 @@ def choose(api, process, hwnd, *, apply):
 
     _wait(api, process, visible, 'Owned native font dialog did not open', dialogs=True)
     dialog = found[0]
-    for identifier, value in ((FAMILY, 'Arial'), (SIZE, '24')):
+    choices = ((FAMILY, family), (SIZE, size)) if expected is None else ((FAMILY, expected),)
+    for identifier, value in choices:
         combo = api.control(dialog, identifier)
         api.verify_owned_handles(process.pid, hwnd, dialog, combo)
         data = ctypes.create_unicode_buffer(value)
         index = api.scalar(combo, CB_FINDSTRINGEXACT, ctypes.c_size_t(-1).value,
                            ctypes.addressof(data))
         require(index < 4096, 'Known installed face or point size absent from the font dialog')
+        if expected is not None:
+            require(api.scalar(combo, CB_GETCURSEL) == index,
+                    'Untouched restart dialog did not select ' + expected)
+            continue
         require(api.scalar(combo, CB_SETCURSEL, index) == index, 'Combobox choice failed')
         api.scalar(dialog, 0x111, identifier | (1 << 16), combo)  # CBN_SELCHANGE
     button = api.control(dialog, 1 if apply else 2)
@@ -165,9 +171,86 @@ def verify(runtime, evidence):
             require(row.get('passed') is True, 'Font GUI phase failed: ' + row.get('error', tag))
 
 
+
+def verify_family(runtime, evidence):
+    """Prove a different face at the same size survives a real process restart."""
+    import winreg
+
+    api = ci.Windows()
+    runtime, evidence = runtime.resolve(strict=True), evidence.resolve()
+    evidence.mkdir(parents=True, exist_ok=True)
+    hashes = {name: ci.sha(runtime / name) for name in ci.portable.RUNTIME_NAMES}
+    records = []
+    measurements = {}
+    with isolated_settings(), tempfile.TemporaryDirectory(prefix='ru-font-family-') as d:
+        root = Path(d)
+        source = root / 'font-family.txt'
+        count = 12
+        wide_start = count + 1
+        data = (('i' * count) + ' ' + ('W' * count) +
+                ' end\r\niW 变量（全角） → √ ─ │\r\n').encode('utf-8')
+        source.write_bytes(data)
+
+        def open_fixture(process, hwnd):
+            api.drop(api.editor(hwnd), [source])
+            ci.wait_gui(api, process, lambda: (
+                api.text(hwnd) == source.name + ' · ru_notepad' and
+                api.scalar(api.editor(hwnd), 2006) == len(data) and
+                api.editor_bytes(hwnd) == data), 'Font family fixture did not open byte-exact')
+
+        def widths(hwnd):
+            editor = api.editor(hwnd)
+            require(selected_size(api, hwnd) == 1100, 'Family comparison requires 11 pt')
+            require(api.scalar(editor, GET_ZOOM) == 0, 'Family comparison requires zero zoom')
+            require(api.editor_bytes(hwnd) == data, 'Font family test changed editor bytes')
+            # Scalar positions only; no process-local string buffer crosses processes.
+            x = [api.scalar(editor, POINT_X_FROM_POSITION, 0, p)
+                 for p in (0, count, wide_start, wide_start + count)]
+            require(0 <= x[0] < x[1] < x[2] < x[3] < 4096,
+                    'Invalid editor positions in the unwrapped font fixture')
+            return [x[1] - x[0], x[3] - x[2]]
+
+        def apply(process, hwnd):
+            open_fixture(process, hwnd)
+            measurements['default_widths_px'] = default = widths(hwnd)
+            require(default[0] == default[1], 'Expected a measurable monospace baseline')
+            choose(api, process, hwnd, apply=True, family='Arial', size='11')
+            require(read_preference() == ('v1:110:Arial', winreg.REG_SZ),
+                    'Expected the selected Arial family at unchanged size in preferences')
+            measurements['applied_widths_px'] = applied = widths(hwnd)
+            require(applied[1] > applied[0], 'Applying Arial did not produce proportional widths')
+            return {'applied_family': 'Arial', 'point_size': 11}
+
+        def restart(process, hwnd):
+            open_fixture(process, hwnd)
+            measurements['restart_widths_px'] = reloaded = widths(hwnd)
+            require(reloaded == measurements['applied_widths_px'],
+                    'Restart did not retain Arial geometry at 11 pt')
+            choose(api, process, hwnd, apply=False, expected='Arial')
+            require(read_preference() == ('v1:110:Arial', winreg.REG_SZ),
+                    'Inspecting and cancelling the restart dialog changed preferences')
+            return {'restart_preselected_family': 'Arial', 'point_size': 11,
+                    'mixed_fixture_bytes_unchanged': True}
+
+        for tag, exercise in (('apply', apply), ('restart', restart)):
+            directory = root / tag
+            _copy_runtime(runtime, directory, hashes)
+            row = ci.run_gui(api, directory, evidence, name='editor-font-family-' + tag,
+                             arguments=('--multi-instance',), exercise=exercise,
+                             log_prefix='font-family-' + tag)
+            records.append(row)
+            ci.save_json(evidence / 'editor-font-family-result.json',
+                         {'phases': records, 'runtime_sha256': hashes, **measurements})
+            require(row.get('passed') is True, 'Font-family GUI phase failed: ' + row.get('error', tag))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path, required=True)
     parser.add_argument('--evidence', type=Path, required=True)
+    parser.add_argument('--family-restart-only', action='store_true')
     options = parser.parse_args()
-    verify(options.runtime, options.evidence)
+    if not options.family_restart_only:
+        verify(options.runtime, options.evidence)
+    verify_family(options.runtime, options.evidence)
+
