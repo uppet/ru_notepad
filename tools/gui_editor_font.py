@@ -215,8 +215,18 @@ def verify_family(runtime, evidence):
             measurements['default_widths_px'] = default = widths(hwnd)
             require(default[0] == default[1], 'Expected a measurable monospace baseline')
             choose(api, process, hwnd, apply=True, family='Arial', size='11')
-            require(read_preference() == ('v1:110:Arial', winreg.REG_SZ),
-                    'Expected the selected Arial family at unchanged size in preferences')
+            def saved_choice():
+                try:
+                    record = read_preference()
+                except FileNotFoundError:
+                    return False
+                measurements['persisted_after_apply'] = record[0]
+                return record == ('v1:110:Arial', winreg.REG_SZ)
+
+            # The dialog can re-enable its owner before the command callback
+            # returns and stores the choice. Wait for the product outcome.
+            ci.wait_gui(api, process, saved_choice,
+                        'Arial at unchanged size was not persisted')
             measurements['applied_widths_px'] = applied = widths(hwnd)
             require(applied[1] > applied[0], 'Applying Arial did not produce proportional widths')
             return {'applied_family': 'Arial', 'point_size': 11}
@@ -253,4 +263,3 @@ if __name__ == '__main__':
     if not options.family_restart_only:
         verify(options.runtime, options.evidence)
     verify_family(options.runtime, options.evidence)
-
