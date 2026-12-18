@@ -172,8 +172,11 @@ def exercise(api, proc, hwnd, root, record):
         confirmation |= any('already exists' in t for t in texts)
         # Confirmation is independently attested; never click an OK in an
         # unrelated error or select a different destination.
-        yes = [n['hwnd'] for n in nodes if n['id'] == 6 and n['class'] == 'Button']
-        return yes[0] if confirmation and len(yes) == 1 else None
+        yes = [n['hwnd'] for n in nodes if n['class'] == 'Button' and (
+            n['id'] == 6 or n.get('text', '').replace('&', '').strip().casefold() == 'yes')]
+        no = [n['hwnd'] for n in nodes if n['class'] == 'Button' and (
+            n['id'] == 7 or n.get('text', '').replace('&', '').strip().casefold() == 'no')]
+        return yes[0] if confirmation and len(yes) == len(no) == 1 else None
 
     confirmation, yes = modal(api, proc, overwrite, 'native overwrite confirmation', observations,
                               callback, exclude=(picker,))
