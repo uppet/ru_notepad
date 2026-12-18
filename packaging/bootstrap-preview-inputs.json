@@ -167,11 +167,11 @@
     },
     "packaging/application-native-oracle-development.json": {
       "before": null,
-      "after": "ab6282e17d696c8e8b7ed2a73413d325e11a0e017cab5baebe637a450e315369"
+      "after": "0a79ffe8f5a1a45ce8f687ad7d15855b7e6d9c09fc870c7e42b833d1fbe57cbb"
     },
     "packaging/application-native-oracle.json": {
       "before": null,
-      "after": "90c08e1441f537d5f059fb824a18cf12367cc6363efa556a67e4938673ccace0"
+      "after": "17682dadd504d2c7cda7709ece687c94fa9f2f86daddabeb333e9a9966208c41"
     },
     "packaging/licenses/Godot.txt": {
       "before": null,

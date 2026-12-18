@@ -9,8 +9,8 @@
     {
       "scope": "app",
       "path": "src/main.ru",
-      "sha256": "41ed07fe0e3d283d05ee399d37650b98c48e47c25e009f374f5e82b169a68122",
-      "git_blob": "f6e231a8c848489d5f0c6c0ad7347c3db5ca32a9"
+      "sha256": "b9c22bf2844e21fe51117d54e5af9167134872f4c0950d0b94fdb14e0567714e",
+      "git_blob": "58a8af70a04382429cfda5b0dfe989b2303e8e57"
     },
     {
       "scope": "compiler",
@@ -27,8 +27,8 @@
     {
       "scope": "app",
       "path": "src/i18n_catalog.ru",
-      "sha256": "e5ccc86651bd98b087dbeb696e463d32ac313a18cf75baab4248a4578079cc35",
-      "git_blob": "3ddb3dd6d612a47b3b53c05bb0b91f359449414e"
+      "sha256": "9603d288af63b0b7ac06c292cb6df4b210c29609f9bd38a18b72dad308a14562",
+      "git_blob": "d982825fcd558a6d717290cddfe88113d471c7ba"
     },
     {
       "scope": "app",
@@ -51,8 +51,8 @@
     {
       "scope": "app",
       "path": "src/file_codec.ru",
-      "sha256": "226d072982648d6b0fed51c869d67500252436cedc3f51132dd6cbc773e457eb",
-      "git_blob": "234c728c4e5b0485b7e79cd1dacf2ef804575bbd"
+      "sha256": "dd67b71e96d49053cbc2ce5ba777c525929dfa16ae78fa88f56c02046d987c0a",
+      "git_blob": "caa65347de9114cbd300d1b9b396546b69e47d67"
     },
     {
       "scope": "app",

@@ -55,35 +55,35 @@
   "current_default_limit_failure": {
     "compiler_commit": "c3bb177c6a15e90821e5495cc74b0fdfc39b893a",
     "compiler_tree": "5dedbf06f9fb6e00fbfe779b33f172aa35b61334",
-    "source": "src/main.ru",
-    "line": 190,
-    "column": 61,
-    "message": "原生签名静态分析超过复杂度上限；已分析 200001 步（上限 200000），44 个模块，79 个签名，3912 次函数分析，7632 次摘要命中；此位置仅为停止处，不一定是耗时来源；可用 --native-analysis 查看统计；请简化签名构造和包装函数",
+    "source": "src/directory_search.ru",
+    "line": 184,
+    "column": 49,
+    "message": "原生签名静态分析超过复杂度上限；已分析 200001 步（上限 200000），44 个模块，79 个签名，3920 次函数分析，7685 次摘要命中；此位置仅为停止处，不一定是耗时来源；可用 --native-analysis 查看统计；请简化签名构造和包装函数",
     "steps": 200001,
     "step_limit": 200000,
     "modules": 44,
     "signatures": 79,
-    "function_evaluations": 3912,
-    "summary_hits": 7632
+    "function_evaluations": 3920,
+    "summary_hits": 7685
   },
   "isolated_development_step_limit": 2000000,
   "analysis_step_limit": 2000000,
-  "actual_steps": 343840,
-  "elapsed_seconds": 15.663605,
+  "actual_steps": 344808,
+  "elapsed_seconds": 18.266471,
   "other_analysis_limits": "unchanged",
   "compiler_files_modified": false,
   "modules": 44,
   "shapes": 79,
   "callbacks": 2,
   "module_sha256": {
-    "app:src/main.ru": "41ed07fe0e3d283d05ee399d37650b98c48e47c25e009f374f5e82b169a68122",
+    "app:src/main.ru": "b9c22bf2844e21fe51117d54e5af9167134872f4c0950d0b94fdb14e0567714e",
     "compiler:rulang/stdlib/密.ru": "174a64c1c03499469ad825429db98577a314958cfb070d8c87bd03c4ca23700d",
     "app:src/i18n.ru": "e5ed0325977748d3567d60e61f13f17e3db31c8b5afa7c34eec5703d649cbe85",
-    "app:src/i18n_catalog.ru": "e5ccc86651bd98b087dbeb696e463d32ac313a18cf75baab4248a4578079cc35",
+    "app:src/i18n_catalog.ru": "9603d288af63b0b7ac06c292cb6df4b210c29609f9bd38a18b72dad308a14562",
     "app:src/i18n_settings.ru": "ac750ca70c937f482b762f165197db38e9c21406b61b7c3ac3f282e632532daa",
     "app:src/recent_files.ru": "d0f454ecfc8b02cb75fa5150ffd2b0b6df986dac13bf4a48c84037209e55d95a",
     "app:src/recent_files_policy.ru": "326374b9b89ac63dc107330907c79ed213b37903e46ca913874956a0c7bb8e2c",
-    "app:src/file_codec.ru": "226d072982648d6b0fed51c869d67500252436cedc3f51132dd6cbc773e457eb",
+    "app:src/file_codec.ru": "dd67b71e96d49053cbc2ce5ba777c525929dfa16ae78fa88f56c02046d987c0a",
     "app:src/file_codec_flags.ru": "5aa2376e2c9efca36aa2f8798a6d6526ec915bfeb9bc02003e21775176884bb2",
     "app:src/tab_close_policy.ru": "274a9a2b64c74633fba2b549ad5e111e5486af50d9c4cf51020d95712efcacd7",
     "app:src/tab_context.ru": "ca5e2ac0e1ca270215605dddb37c4cffec8b024ea40800d0caeaf22ed02276d2",
@@ -121,5 +121,5 @@
     "app:src/associations_policy.ru": "02c96b9d8c38953d460ddac56fab08ac7b59a78bc840668152b3b14ce3a3382f",
     "app:src/file_drop.ru": "c61a8679075a971d5fdc9e0aac01d4adb6f9e143fb5c05abbb381b7124b5c9ec"
   },
-  "oracle_sha256": "90c08e1441f537d5f059fb824a18cf12367cc6363efa556a67e4938673ccace0"
+  "oracle_sha256": "17682dadd504d2c7cda7709ece687c94fa9f2f86daddabeb333e9a9966208c41"
 }
