@@ -1,4 +1,4 @@
-name: Exact runtime directory A-B
+name: Exact runtime Save As diagnostic
 on:
   push:
     branches: [test/directory-runtime-ab-20261218]
@@ -6,9 +6,9 @@ permissions:
   contents: read
   actions: read
 jobs:
-  compare:
+  replay:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     env:
       PYTHONUTF8: '1'
     steps:
@@ -18,21 +18,19 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.12'
-      - name: Download exact accepted and diagnostic runtime wrappers
+      - name: Download pinned NOT ACCEPTED runtime
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl.exe --fail --silent --show-error --location --header "Authorization: Bearer $env:GH_TOKEN" --output accepted.zip 'https://api.github.com/repos/uppet/ru_notepad/actions/artifacts/17096537170/zip'
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           curl.exe --fail --silent --show-error --location --header "Authorization: Bearer $env:GH_TOKEN" --output diagnostic.zip 'https://api.github.com/repos/uppet/ru_notepad/actions/artifacts/17219785012/zip'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Run the identical directory suite on both verified runtimes
-        run: python tools/replay_directory_ab.py
-      - name: Preserve non-acceptance A-B evidence
+      - name: Run actual Save As diagnostic only
+        run: python tools/replay_save_as_diagnostic_20261218.py diagnostic.zip diagnostic-evidence
+      - name: Preserve non-acceptance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: directory-ab-evidence
-          path: directory-ab-evidence/
+          name: save-as-diagnostic-evidence
+          path: diagnostic-evidence/
           if-no-files-found: warn
