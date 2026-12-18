@@ -86,15 +86,20 @@ def click(api, proc, handle):
     require(api.user.PostMessageW(handle, 0xF5, 0, 0), 'dialog button click failed')
 
 
-def modal(api, proc, choose, label, observations, cb):
+def modal(api, proc, choose, label, observations, cb, *, exclude=()):
     result = []
     def find():
         for handle, cls, visible in api.windows(proc.pid):
-            if cls != '#32770' or not visible:
+            if cls != '#32770' or not visible or handle in exclude:
                 continue
-            api.verify_owned_handles(proc.pid, handle)
-            title = api.text(handle)
-            nodes = children(api, proc, handle, cb)
+            try:
+                api.verify_owned_handles(proc.pid, handle)
+                title = api.text(handle)
+                nodes = children(api, proc, handle, cb)
+            except RuntimeError as exc:
+                if 'invalid, hidden, or belongs to another process' in str(exc):
+                    continue  # A transient owned HWND closed while enumerating; no input sent.
+                raise
             observations[label] = {'title': title, 'nodes': nodes}
             match = choose(title, nodes)
             if match:
@@ -153,9 +158,12 @@ def exercise(api, proc, hwnd, root, record):
         return None
 
     picker, (field, save) = modal(api, proc, file_picker, 'real file picker', observations, callback)
-    target = ctypes.create_unicode_buffer(str(b.resolve()))
-    api.scalar(field, 0x000C, 0, ctypes.addressof(target))  # WM_SETTEXT
-    require(api.text(field) == str(b.resolve()), 'file picker did not retain fixture destination')
+    name = str(b.resolve())
+    api.scalar(field, 0x00B1, 0, -1)  # EM_SETSEL, select prefilled basename
+    for character in name:
+        api.scalar(field, 0x0102, ord(character), 1)  # WM_CHAR triggers the shell's edit notifications
+    record['file_picker_selected_target'] = api.text(field)
+    require(record['file_picker_selected_target'] == name, 'file picker did not retain fixture destination')
     click(api, proc, save)
 
     def overwrite(title, nodes):
@@ -167,7 +175,8 @@ def exercise(api, proc, hwnd, root, record):
         yes = [n['hwnd'] for n in nodes if n['id'] == 6 and n['class'] == 'Button']
         return yes[0] if confirmation and len(yes) == 1 else None
 
-    confirmation, yes = modal(api, proc, overwrite, 'native overwrite confirmation', observations, callback)
+    confirmation, yes = modal(api, proc, overwrite, 'native overwrite confirmation', observations,
+                              callback, exclude=(picker,))
     require(confirmation != picker, 'file picker and overwrite dialog were not distinct')
     record['native_overwrite_confirmed'] = True
     click(api, proc, yes)
@@ -234,9 +243,16 @@ def main():
             target = root / 'case'
             _copy_runtime(runtime, target, record['baseline']['runtime_sha256'])
             api = ci.Windows()
+            def with_failure_disk_evidence(proc, hwnd):
+                try:
+                    return exercise(api, proc, hwnd, root, record)
+                finally:
+                    record['observed_fixture_files_hex'] = {
+                        p.name: p.read_bytes().hex() for p in root.iterdir() if p.is_file()
+                    }
             row = ci.run_gui(api, target, opts.evidence, name='exact-main-save-as-collision',
                              arguments=('--multi-instance', root / 'synthetic-a.txt', root / 'synthetic-b.txt'),
-                             exercise=lambda proc, hwnd: exercise(api, proc, hwnd, root, record),
+                             exercise=with_failure_disk_evidence,
                              log_prefix='exact-main-save-as-collision')
             record['gui'] = row
             require(row.get('passed') is True, row.get('error', 'GUI did not finish'))
