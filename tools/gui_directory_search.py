@@ -383,7 +383,7 @@ def list_labels(api, hwnd):
     for index in range(count):
         length = api.scalar(handle, 0x18A, index)
         if not 0 <= length <= 1024:
-            raise RuntimeError('Directory result label exceeds bound')
+            raise RuntimeError(f'Directory result label exceeds bound: index={index} raw={length} signed={ctypes.c_ssize_t(length).value} count_before={count} count_after={api.scalar(handle, 0x18B)}')
         buffer = ctypes.create_unicode_buffer(length + 1)
         # LB_GETTEXT is a standard system-marshalled LISTBOX message (<WM_USER).
         if api.scalar(handle, 0x189, index, ctypes.addressof(buffer)) != length:
