@@ -183,6 +183,8 @@ def exercise(api, proc, hwnd, root, record):
             bodies = [n.get('text', '') for n in nodes if n['class'] == 'Static']
             if len(buttons) == 1 and any('already open in another tab' in text for text in bodies):
                 click(api, proc, buttons[0]['hwnd'])
+                _wait(api, proc, lambda: not api.user.IsWindowVisible(handle),
+                      'localized refusal dialog dismissed', timeout=10, dialogs=True)
                 return True
         return False
     _wait(api, proc, settled, 'localized open-target refusal', timeout=10, dialogs=True)
