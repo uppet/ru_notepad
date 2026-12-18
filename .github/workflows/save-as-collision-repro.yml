@@ -1,0 +1,41 @@
+name: Exact main Save As collision reproduction
+on:
+  push:
+    branches: [test/save-as-collision-20261218]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-preview:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Download the exact accepted main preview, not a rebuild
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outer = Join-Path $env:RUNNER_TEMP 'accepted-preview.zip'
+          curl.exe --fail --silent --show-error --location --header "Authorization: Bearer $env:GH_TOKEN" --output $outer 'https://api.github.com/repos/uppet/ru_notepad/actions/artifacts/17096537170/zip'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Drive the real Save As and overwrite dialogs
+        shell: pwsh
+        run: |
+          python tools/gui_save_as_collision_repro.py --archive (Join-Path $env:RUNNER_TEMP 'accepted-preview.zip') --evidence (Join-Path $env:RUNNER_TEMP 'save-as-evidence')
+      - name: Preserve observed disk bytes and tab state
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-main-save-as-collision-evidence
+          path: ${{ runner.temp }}/save-as-evidence/
+          if-no-files-found: warn
+          retention-days: 14
