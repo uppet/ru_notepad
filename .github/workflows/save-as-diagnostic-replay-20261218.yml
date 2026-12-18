@@ -1,0 +1,32 @@
+name: Save As fixed-runtime replay (diagnostic only)
+on:
+  push:
+    branches: [test/save-as-fixed-replay-20261218]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Replay real Save As on exact failed-run runtime with disposable files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outer = Join-Path $env:RUNNER_TEMP 'not-accepted.zip'
+          curl.exe --fail --silent --show-error --location --header "Authorization: Bearer $env:GH_TOKEN" --output $outer 'https://api.github.com/repos/uppet/ru_notepad/actions/artifacts/17219785012/zip'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/replay_save_as_diagnostic_20261218.py $outer (Join-Path $env:RUNNER_TEMP 'save-as-replay')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: save-as-diagnostic-only
+          path: ${{ runner.temp }}/save-as-replay/
+          if-no-files-found: warn
+          retention-days: 7
