@@ -145,7 +145,8 @@ def exercise(api, proc, hwnd, root, record):
 
     def file_picker(title, nodes):
         edit_controls = [n for n in nodes if n['class'] == 'Edit'
-                         and (n['id'] in (1148, 1152) or n['parent_id'] == 1148)]
+                         and (n['id'] in (1148, 1152) or n['parent_id'] == 1148
+                              or (n['id'] == 1001 and n.get('text') in (a.stem, a.name)))]
         save = [n for n in nodes if n['class'] == 'Button' and n['id'] == 1]
         if len(edit_controls) == len(save) == 1:
             return edit_controls[0]['hwnd'], save[0]['hwnd']
