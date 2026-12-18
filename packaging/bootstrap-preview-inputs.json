@@ -513,6 +513,10 @@
       "before": null,
       "after": "e9e59e6e49b9392c7ad47596d796b7afcdae36fd6b4f13a1149160c253d1283c"
     },
+    "tests/test_bootstrap_save_as_dialog.py": {
+      "before": null,
+      "after": "45fa6764207951da89266eadc03df2a8c739c09593013c47e27e868963ac9998"
+    },
     "tests/test_bootstrap_upload_order.py": {
       "before": null,
       "after": "861b69f4e44a3a766888f6e9299d0306274a60b4c63cafd153e51f646a0f3219"
@@ -623,7 +627,7 @@
     },
     "tools/gui_save_as_protection.py": {
       "before": null,
-      "after": "e10590de7ffe1a0bf9bd3138c54d2efdec74c4c1ce677ba4e204e36d4aaf2ff5"
+      "after": "4c7e3ae98618c30f230e0f068eacf9e228e9d0b777cafd52c90906df218792a7"
     },
     "tools/gui_search_scope.py": {
       "before": null,

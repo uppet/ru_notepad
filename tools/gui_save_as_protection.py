@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 from ctypes import wintypes
+from functools import lru_cache
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -113,18 +114,33 @@ def snapshot(api, hwnd):
     return rows
 
 
+@lru_cache(maxsize=1)
+def refusal_templates():
+    # A preceding Windows test may persist its last application language.
+    # Bind each title to the exact same-locale refusal in the reviewed catalogs.
+    locales = Path(__file__).resolve().parents[1] / 'locales'
+    ui = json.loads((locales / 'ui.json').read_text(encoding='utf-8'))
+    errors = json.loads((locales / 'errors.json').read_text(encoding='utf-8'))
+    titles, bodies = ui['error.title'], ui['error.body']
+    refusals = errors['error.main.save_target_open']
+    expected = {'en', 'zh-CN', 'ja', 'ko', 'es', 'ru', 'it'}
+    require(set(titles) == set(bodies) == set(refusals) == expected,
+            'Save As refusal catalog does not cover the seven application languages')
+    require(len(set(titles.values())) == len(expected), 'Save As error titles are ambiguous')
+    return {titles[code]: (code, bodies[code].format(refusals[code])) for code in expected}
+
+
 def refusal_button(title, nodes):
-    # The Windows MessageBox can expose its sole OK button as IDOK
-    # (1) or IDCANCEL (2). Require the specific product error in either case.
-    if title != 'ru_notepad · could not finish':
+    # MessageBox can expose its sole OK control as IDOK (1) or IDCANCEL (2).
+    template = refusal_templates().get(title)
+    if template is None:
         return None
-    refusal = ('The operation could not be completed.\n\n'
-               'That file is already open in another tab. Close that tab or choose a different file.')
+    language, refusal = template
     bodies = [n.get('text', '').replace('\r\n', '\n') for n in nodes if n['class'] == 'Static']
     buttons = [n for n in nodes if n['class'] == 'Button']
     if (refusal in bodies and len(buttons) == 1 and buttons[0]['id'] in (1, 2)
             and buttons[0].get('text', '').replace('&', '').strip().casefold() == 'ok'):
-        return buttons[0]['hwnd']
+        return language, buttons[0]['hwnd']
     return None
 
 
@@ -195,8 +211,10 @@ def exercise(api, proc, hwnd, root, record):
             nodes = children(api, proc, handle, callback)
             title = api.text(handle)
             observations['post-confirmation app modal'] = {'title': title, 'nodes': nodes}
-            button = refusal_button(title, nodes)
-            if button is not None:
+            match = refusal_button(title, nodes)
+            if match is not None:
+                language, button = match
+                record['refusal_language'] = language
                 click(api, proc, button)
                 _wait(api, proc, lambda: not api.user.IsWindowVisible(handle),
                       'localized refusal dialog dismissed', timeout=10, dialogs=True)
