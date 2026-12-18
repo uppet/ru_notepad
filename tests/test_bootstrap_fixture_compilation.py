@@ -288,7 +288,7 @@ class FixtureCompilation(unittest.TestCase):
         self.assertEqual((fixtures.COMPILE_WORKERS,fixtures.COMPILE_TIMEOUT,fixtures.EXECUTE_TIMEOUT),(2,600,60))
         self.assertEqual(fixtures.SCHEMA,'ru-notepad-bootstrap-editor-fixtures-v8')
         self.assertEqual(len(fixtures.CASES),18)
-        self.assertEqual(sum(fixtures.CASES.values()),2869)
+        self.assertEqual(sum(fixtures.CASES.values()),2877)
         outputs=[]
         for name in fixtures.CASES:
             outputs.extend(name+suffix for suffix in ('.exe','.ll','.proof.json','.exe.metadata.c','.exe.frontend.ll','.exe.native-wrapper.json'))
