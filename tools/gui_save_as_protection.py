@@ -179,9 +179,12 @@ def exercise(api, proc, hwnd, root, record):
                 continue
             nodes = children(api, proc, handle, callback)
             observations['post-confirmation app modal'] = {'title': api.text(handle), 'nodes': nodes}
-            buttons = [n for n in nodes if n['id'] == 1 and n['class'] == 'Button']
+            buttons = [n for n in nodes if n['id'] in (1, 2) and n['class'] == 'Button'
+                       and n.get('text') == 'OK']
             bodies = [n.get('text', '') for n in nodes if n['class'] == 'Static']
-            if len(buttons) == 1 and any('already open in another tab' in text for text in bodies):
+            if len(buttons) == 1 and any(text == ('The operation could not be completed.\n\n'
+                         'That file is already open in another tab. Close that tab or choose a different file.')
+                         for text in bodies):
                 click(api, proc, buttons[0]['hwnd'])
                 _wait(api, proc, lambda: not api.user.IsWindowVisible(handle),
                       'localized refusal dialog dismissed', timeout=10, dialogs=True)
