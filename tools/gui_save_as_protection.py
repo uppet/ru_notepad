@@ -113,6 +113,21 @@ def snapshot(api, hwnd):
     return rows
 
 
+def refusal_button(title, nodes):
+    # The Windows MessageBox can expose its sole OK button as IDOK
+    # (1) or IDCANCEL (2). Require the specific product error in either case.
+    if title != 'ru_notepad · could not finish':
+        return None
+    refusal = ('The operation could not be completed.\n\n'
+               'That file is already open in another tab. Close that tab or choose a different file.')
+    bodies = [n.get('text', '').replace('\r\n', '\n') for n in nodes if n['class'] == 'Static']
+    buttons = [n for n in nodes if n['class'] == 'Button']
+    if (refusal in bodies and len(buttons) == 1 and buttons[0]['id'] in (1, 2)
+            and buttons[0].get('text', '').replace('&', '').strip().casefold() == 'ok'):
+        return buttons[0]['hwnd']
+    return None
+
+
 def exercise(api, proc, hwnd, root, record):
     callback = set_types(api)
     observations = record.setdefault('observations', {})
@@ -178,11 +193,11 @@ def exercise(api, proc, hwnd, root, record):
             if cls != '#32770' or not visible:
                 continue
             nodes = children(api, proc, handle, callback)
-            observations['post-confirmation app modal'] = {'title': api.text(handle), 'nodes': nodes}
-            buttons = [n for n in nodes if n['id'] == 1 and n['class'] == 'Button']
-            bodies = [n.get('text', '') for n in nodes if n['class'] == 'Static']
-            if len(buttons) == 1 and any('already open in another tab' in text for text in bodies):
-                click(api, proc, buttons[0]['hwnd'])
+            title = api.text(handle)
+            observations['post-confirmation app modal'] = {'title': title, 'nodes': nodes}
+            button = refusal_button(title, nodes)
+            if button is not None:
+                click(api, proc, button)
                 _wait(api, proc, lambda: not api.user.IsWindowVisible(handle),
                       'localized refusal dialog dismissed', timeout=10, dialogs=True)
                 return True

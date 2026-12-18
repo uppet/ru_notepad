@@ -623,7 +623,7 @@
     },
     "tools/gui_save_as_protection.py": {
       "before": null,
-      "after": "a45afc72dad3348fbdc088ba99eeba8852040ed613270e640263fa9ad2378861"
+      "after": "e10590de7ffe1a0bf9bd3138c54d2efdec74c4c1ce677ba4e204e36d4aaf2ff5"
     },
     "tools/gui_search_scope.py": {
       "before": null,
