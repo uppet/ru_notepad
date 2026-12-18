@@ -1469,6 +1469,26 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
 算 选保存路径 原路 为 句:
     得 界面文件对话 真 原路.
 法
+# Exact path also protects tabs whose old file has been replaced on disk.
+# If the target exists, a protected volume/file ID comparison covers aliases
+# without assuming that every Windows directory is case-insensitive.
+算 另有标签占用 文档 路 为 句, 身份 为 句:
+    文们 取 A 其 查 'docs'.
+    本柄 取 (文档 其 查 'editor') 其 句.
+    位 取 0.
+    循 文们 其 量 次
+        别页 取 文们[位].
+        若 ((别页 其 查 'editor') 其 句) != 本柄 则
+            若 (别页 其 查 'path') == 路 或 (身份 != '' 且 (别页 其 查 'fileIdentity') == 身份) 则 得 真. 然
+        然
+        位 取 位+1.
+    环
+    得 假.
+法
+算 拒绝占用保存:
+    错误提示 (本地 其 文本 'error.main.save_target_open').
+    得 假.
+法
 算 请求保存 另存 为 事实, 后续 为 句:
     若 A 其 查 'busy' 则 得 假. 然
     文档 取 当前.
@@ -1479,7 +1499,25 @@ A 取 {'regexMode':假,'regexJob':空,'regexTick':假,'regexApplying':假,'regex
         路 取 选择路径 路.
         若 路 == '' 则 得 假. 然
         路 取 件编 其 绝对路径 路.
-        若 路 != (文档 其 查 'path') 则 戳 取 ''. 然
+        若 另有标签占用 文档 路 '' 则 得 拒绝占用保存(). 然
+        若 路 != (文档 其 查 'path') 则
+            目标盒 取 [空,''].
+            试
+                目标盒[0] 取 件编 其 保存目标信息 路.
+            救 原因
+                目标盒[1] 取 原因.
+            终
+            若 目标盒[1] != '' 则 错误提示 目标盒[1]. 得 假. 然
+            目标 取 目标盒[0].
+            若 目标 == 空 则
+                戳 取 ''.
+            另
+                若 另有标签占用 文档 路 目标['fileIdentity'] 则 得 拒绝占用保存(). 然
+                # An alias of this document must retain the document's older
+                # stamp. Otherwise bind the new save to the inspected target.
+                若 目标['fileIdentity'] != (文档 其 查 'fileIdentity') 则 戳 取 目标['stamp']. 然
+            然
+        然
     然
     得 保存到 路 戳 后续.
 法

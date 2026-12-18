@@ -117,7 +117,7 @@ class PreviewContracts(unittest.TestCase):
                   'feature/bootstrap-llvm-preview-20261024-r2','feature/bootstrap-llvm-preview-20261024-r3',
                   'feature/notepad-024-responsive-preview-20261026','wip','main',
                   'feature/notepad-main-bootstrap-20261029','feature/notepad-all-languages-20261029',
-                  'feature/editor-font-20261211']
+                  'feature/editor-font-20261211','feature/save-as-collision-20261218']
         def verify(text):
             match=re.search(r'^  push:\n    branches: \[(.*?)\]$',text,re.M)
             self.assertIsNotNone(match)
@@ -130,7 +130,8 @@ class PreviewContracts(unittest.TestCase):
         for bad in (workflow.replace(', wip, main,',', main,'),workflow.replace(', main,',','),
                     workflow.replace(', feature/notepad-main-bootstrap-20261029,',','),
                     workflow.replace(', feature/notepad-all-languages-20261029,',','),
-                    workflow.replace(', feature/editor-font-20261211]',']'),
+                    workflow.replace(', feature/editor-font-20261211,',','),
+                    workflow.replace(', feature/save-as-collision-20261218]',']'),
                     workflow.replace('cancel-in-progress: false','cancel-in-progress: true'),
                     workflow.replace('timeout-minutes: 60','timeout-minutes: 90'),
                     workflow.replace('timeout-minutes: 90','timeout-minutes: 120')):
@@ -463,7 +464,7 @@ class PreviewContracts(unittest.TestCase):
             return build.verify_proof(proof,**kwargs)
         with patch.object(recent_fixtures,'validate_toolchain'),patch.object(recent_fixtures,'verify_proof',side_effect=verify_fields) as verifier:
             recent_fixtures.validate_report(report,app,compiler,dependencies)
-            self.assertEqual(recent_fixtures.CASES, {'recent_files_policy':25, 'recent_files_native':22, 'recent_files_callbacks':10, 'ru_lexical_policy':422, 'markdown_policy':221, 'tab_close_policy':16, 'single_instance_policy':41, 'single_instance_settings_native':11, 'app_tabs_native':709, 'single_instance_native':18, 'single_instance_busy_native':23, 'language_catalog_native':678, 'editor_native':141, 'open_search_native':29, 'regex_policy':365, 'regex_native':41, 'directory_text_native':91, 'directory_search_native':6})
+            self.assertEqual(recent_fixtures.CASES, {'recent_files_policy':25, 'recent_files_native':22, 'recent_files_callbacks':10, 'ru_lexical_policy':422, 'markdown_policy':221, 'tab_close_policy':16, 'single_instance_policy':41, 'single_instance_settings_native':11, 'app_tabs_native':717, 'single_instance_native':18, 'single_instance_busy_native':23, 'language_catalog_native':678, 'editor_native':141, 'open_search_native':29, 'regex_policy':365, 'regex_native':41, 'directory_text_native':91, 'directory_search_native':6})
             self.assertEqual(verifier.call_count,18)
             bad=copy.deepcopy(report);del bad['results']['single_instance_busy_native']
             with self.assertRaises(InvalidProvenance):recent_fixtures.validate_report(bad,app,compiler,dependencies)

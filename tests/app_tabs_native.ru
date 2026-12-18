@@ -160,6 +160,47 @@
     确认 ((窗 其 取文 (状态 其 查 'find')) == '' 且 (窗 其 取文 (状态 其 查 'replace')) == '' 且 (编 其 文本 尾柄) == 'y  x') 'stale history IDs cannot restore erased values or edit text'.
     窗 其 发送 主 273 307 0.
 为
+作 验另存保护 主 状态:
+    目录 取 窗 其 目录.
+    占路 取 目录+'save-target-owned.txt'.
+    别名 取 目录+'SAVE-TARGET-OWNED.TXT'.
+    闭路 取 目录+'save-target-closed.txt'.
+    再路 取 目录+'save-target-open-after.txt'.
+    件库 其 写文件 占路 'owner disk' 65001 假 ''.
+    件库 其 写文件 闭路 'closed disk' 65001 假 ''.
+    件库 其 写文件 再路 'open after quit refusal' 65001 假 ''.
+    源页 取 应用 其 新页 '' '' 65001 假 ''.
+    源柄 取 源页['editor'].
+    窗 其 发文 源柄 2181 0 'source draft'.
+    应用 其 打开 占路 0.
+    完成工作.
+    占页 取 应用 其 当前.
+    占柄 取 占页['editor'].
+    窗 其 发文 占柄 2181 0 'owner draft'.
+    应用 其 切页 (应用 其 文档位置 源页).
+    状态 其 增 'chooseSavePath' (算 另存路径).
+    旧写 取 状态 其 查 'lastWriter'.
+    存路[0] 取 占路.
+    确认 (非 (应用 其 保存 真) 且 (状态 其 查 'lastWriter') == 旧写 且 非 (状态 其 查 'busy') 且 (应用 其 文档位置 源页) == (状态 其 查 'active')) 'Save As refuses live target before staging and preserves source selection'.
+    存路[0] 取 别名.
+    确认 (非 (应用 其 保存 真) 且 (状态 其 查 'lastWriter') == 旧写 且 (件库 其 读文件 占路 0)['text'] == 'owner disk') 'Save As refuses existing different-spelling alias by volume and file ID'.
+    件库 其 写文件 占路 'outside replacement' 65001 假 ''.
+    存路[0] 取 占路.
+    确认 (非 (应用 其 保存 真) 且 (状态 其 查 'lastWriter') == 旧写 且 (件库 其 读文件 占路 0)['text'] == 'outside replacement') 'Save As refuses same path after destination tab file ID goes stale'.
+    状态 其 增 'confirmClose' (算 要保存).
+    确认 (非 (应用 其 关程序) 且 (状态 其 查 'closeIndex') == -1 且 非 (状态 其 查 'busy') 且 (状态 其 查 'lastWriter') == 旧写 且 (状态 其 查 'ready')) 'Quit Save for untitled refuses occupied destination and unwinds close state'.
+    确认 ((编 其 文本 源柄) == 'source draft' 且 (编 其 文本 占柄) == 'owner draft' 且 (应用 其 脏 源页) 且 (应用 其 脏 占页) 且 (件库 其 读文件 占路 0)['text'] == 'outside replacement') 'refusals preserve both dirty buffers and disk bytes'.
+    应用 其 打开 再路 0. 完成工作.
+    确认 ((编 其 文本 (应用 其 编辑柄)) == 'open after quit refusal') 'another actual file opens after Quit refusal'.
+    应用 其 切页 (应用 其 文档位置 源页).
+    存路[0] 取 闭路.
+    启 取 应用 其 保存 真. 完成工作.
+    确认 (启 且 (件库 其 读文件 闭路 0)['text'] == 'source draft' 且 非 (应用 其 脏 源页)) 'Save As may overwrite an existing target with no open tab'.
+    窗 其 发文 源柄 2181 0 'source own path'.
+    启 取 应用 其 保存 真. 完成工作.
+    确认 (启 且 (件库 其 读文件 闭路 0)['text'] == 'source own path' 且 非 (应用 其 脏 源页)) 'Save As may target its own document path'.
+    状态 其 增 'confirmClose' (算 不保存).
+为
 算 元初 参数 为 句 阵:
     验历史.
     主 取 应用 其 初始化 ([]) 假.
@@ -609,6 +650,8 @@
     确认 ((窗 其 发送 尾柄 2183 0 0) 其 数 == 15999999 且 非 (应用 其 脏 尾文) 且 (窗 其 发送 尾柄 2174 0 0) 其 数 == 0) 'duplicate rejects projected size exactly at 32 MB without partial edit'.
     验应用搜索 主 状态 尾文 尾柄.
     编 其 设文本 尾柄 ''.
+    编 其 记保存 尾柄.
+    验另存保护 主 状态.
     确认 (应用 其 关程序) 'native fixture closes normally'.
     显 'TOTAL PASS: '+(次数[0] 为 句).
     得 0.

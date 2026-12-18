@@ -117,6 +117,10 @@
       "before": null,
       "after": "88e7500c2994f8af0d75be72a5c80f27e979c51949298a163e872e621f17558e"
     },
+    "locales/errors.json": {
+      "before": "457c7ecaf7b98fc905dc3ca55dd17af83680a8bfa2bf1f41c08471c07e5c045a",
+      "after": "5a84c3331782a4e2f306d1c4111a1be6d31205261dba888dde918dd45175a07d"
+    },
     "locales/instance_tabs.json": {
       "before": null,
       "after": "81131d676884e8d12b4ae920e930f322f71814229d9ec0e5d9ce36d99ed7ee23"
@@ -217,9 +221,13 @@
       "before": null,
       "after": "e0c13a9e1cfb4184f3629af770621c4b44d10c2cfc3d980500d2c2e0e6ef3975"
     },
+    "src/file_codec.ru": {
+      "before": "226d072982648d6b0fed51c869d67500252436cedc3f51132dd6cbc773e457eb",
+      "after": "dd67b71e96d49053cbc2ce5ba777c525929dfa16ae78fa88f56c02046d987c0a"
+    },
     "src/i18n_catalog.ru": {
       "before": "e2b6d48d25529c7d631652980ec45d6a5dc837467e505e58fbe581a352fe84db",
-      "after": "e5ccc86651bd98b087dbeb696e463d32ac313a18cf75baab4248a4578079cc35"
+      "after": "9603d288af63b0b7ac06c292cb6df4b210c29609f9bd38a18b72dad308a14562"
     },
     "src/line_operations.ru": {
       "before": null,
@@ -231,7 +239,7 @@
     },
     "src/main.ru": {
       "before": "3dcb97ca641f2fb8068785517aedcbbda6d3c65ca179683601f76508d71dd734",
-      "after": "41ed07fe0e3d283d05ee399d37650b98c48e47c25e009f374f5e82b169a68122"
+      "after": "b9c22bf2844e21fe51117d54e5af9167134872f4c0950d0b94fdb14e0567714e"
     },
     "src/markdown_policy.ru": {
       "before": "e9658000e1c5fbe5fb49403af2a27eb11a0efb9d4bf5261617b760688ea2d720",
@@ -327,7 +335,7 @@
     },
     "tests/app_tabs_native.ru": {
       "before": null,
-      "after": "710e28c7ea84b392fb0798c350b53b6c11816182ff72422c3423859dde30165d"
+      "after": "dd0eaf8df667efddcd17d88748772ab463043b9c095cb6d8174f90e17bbea703"
     },
     "tests/directory_io_faults.h": {
       "before": null,
@@ -612,6 +620,10 @@
     "tools/gui_regex_search.py": {
       "before": null,
       "after": "2cebd8fbd8be054076459ac5e407baca3b5a2095274c4077d81510cf6d69e159"
+    },
+    "tools/gui_save_as_protection.py": {
+      "before": null,
+      "after": "919b1112af16733a4d63ed0b2f5c689b1cff219ac192c3baf2c2e6807fb4ddd8"
     },
     "tools/gui_search_scope.py": {
       "before": null,

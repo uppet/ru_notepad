@@ -1232,6 +1232,15 @@
     "ru": "Windows не удалось создать вкладку документа.",
     "it": "Windows non ha potuto creare la scheda del documento."
   },
+  "error.main.save_target_open": {
+    "en": "That file is already open in another tab. Close that tab or choose a different file.",
+    "zh-CN": "该文件已在另一个标签页中打开。请关闭那个标签页，或另选文件。",
+    "ja": "このファイルは別のタブで開いています。そのタブを閉じるか、別のファイルを選択してください。",
+    "ko": "이 파일은 이미 다른 탭에서 열려 있습니다. 해당 탭을 닫거나 다른 파일을 선택하세요.",
+    "es": "El archivo ya está abierto en otra pestaña. Cierra esa pestaña o elige otro archivo.",
+    "ru": "Этот файл уже открыт в другой вкладке. Закройте её или выберите другой файл.",
+    "it": "Il file è già aperto in un’altra scheda. Chiudi quella scheda o scegli un altro file."
+  },
   "error.main.operation_busy": {
     "en": "Finish or cancel the current file operation first.",
     "zh-CN": "请先完成或取消当前文件操作。",
