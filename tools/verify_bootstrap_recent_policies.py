@@ -6,7 +6,7 @@ acceptance. All input, emitted IR, linked binary and executed binary identities
 remain pinned to the same application/compiler/tool snapshot as B11.
 """
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import importlib.util
 import json
 import math
@@ -29,7 +29,7 @@ import verify_bootstrap_editor_windows as smoke
 CASES = {'recent_files_policy':25, 'recent_files_native':22, 'recent_files_callbacks':10,
          'ru_lexical_policy':422, 'markdown_policy':221, 'tab_close_policy':16,
          'single_instance_policy':41, 'single_instance_settings_native':11, 'app_tabs_native':717, 'single_instance_native':18, 'single_instance_busy_native':23, 'language_catalog_native':678, 'editor_native':141, 'open_search_native':29, 'regex_policy':365, 'regex_native':41, 'directory_text_native':91, 'directory_search_native':6}
-SCHEMA = 'ru-notepad-bootstrap-editor-fixtures-v8'
+SCHEMA = 'ru-notepad-bootstrap-editor-fixtures-v9'
 
 
 def exact_assertions(stdout, stderr, returncode, count):
@@ -132,14 +132,15 @@ def validate_report(report, app, compiler, dependencies):
 
 
 # Only independent compile processes overlap. No application/native fixture runs
-# until every compilation and proof has passed. Two-item waves avoid a backlog
-# of already-submitted jobs after failure; all report writes stay on this thread.
+# until every compilation and proof has passed. Keep a bounded rolling window
+# with no queued backlog; all report writes stay on this thread.
 COMPILE_WORKERS = 2
 COMPILE_TIMEOUT = 600
 EXECUTE_TIMEOUT = 60
 CLEANUP_TIMEOUT = 30
 COMPILE_POLICY = {'max_workers':COMPILE_WORKERS,'compile_timeout_seconds':COMPILE_TIMEOUT,
-                  'execute_timeout_seconds':EXECUTE_TIMEOUT,'cleanup_timeout_seconds':CLEANUP_TIMEOUT}
+                  'execute_timeout_seconds':EXECUTE_TIMEOUT,'cleanup_timeout_seconds':CLEANUP_TIMEOUT,
+                  'dispatch_version':2}
 
 
 def validate_compile_policy(policy):
@@ -225,20 +226,31 @@ def run_compile_process(command, *, cwd, env):
 
 
 def compile_fixture_jobs(jobs, compile_one, record_one):
-    """Bounded waves; callbacks consuming results run only on the caller thread.
+    """Bounded rolling FIFO; consume completions before refilling either slot.
 
-    In-flight jobs retain their original 600-second per-process deadline. On any
-    failure cancel unstarted work, join running work, record the entire wave in
-    CASES order, and reject before submitting another wave or executing natives.
+    After observing any failure, do not submit again. Cancel unstarted work,
+    join running peers with their existing deadlines, then reject. Record on
+    the caller thread in original job order even when completions differ.
     """
+    pending = {}
+    results = {}
+    submitted = recorded = 0
+    failed = False
+    fatal = None
     with ThreadPoolExecutor(max_workers=COMPILE_WORKERS) as pool:
-        for start in range(0, len(jobs), COMPILE_WORKERS):
-            wave = jobs[start:start+COMPILE_WORKERS]
-            futures = [pool.submit(timed_compile, compile_one, job) for job in wave]
-            results = []
-            failed = False
-            fatal = None
-            for future in futures:
+        def refill():
+            nonlocal submitted
+            while not failed and submitted < len(jobs) and len(pending) < COMPILE_WORKERS:
+                future = pool.submit(timed_compile, compile_one, jobs[submitted])
+                pending[future] = submitted
+                submitted += 1
+
+        refill()
+        while pending:
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            # Consume the complete returned set before deciding to refill.
+            for future in sorted(done, key=pending.__getitem__):
+                index = pending.pop(future)
                 try:
                     result = future.result()
                     if result.returncode != 0:
@@ -246,15 +258,22 @@ def compile_fixture_jobs(jobs, compile_one, record_one):
                 except BaseException as exc:
                     result = exc
                     failed = True
-                    if not isinstance(exc,Exception):fatal = exc
-                results.append(result)
-                if failed:
-                    for pending in futures:
-                        pending.cancel()
-            for job, result in zip(wave, results):
-                record_one(job, result)
-            if fatal is not None:raise fatal
-            require(not failed, 'recent fixture compile wave failed; native execution not started')
+                    if not isinstance(exc, Exception):
+                        fatal = exc
+                results[index] = result
+            if failed:
+                for future in pending:
+                    future.cancel()
+            while recorded in results:
+                record_one(jobs[recorded], results.pop(recorded))
+                recorded += 1
+            # A peer may have finished during result recording. Observe its
+            # outcome before adding any more work if it is already done.
+            if not any(future.done() for future in pending):
+                refill()
+    if fatal is not None:
+        raise fatal
+    require(not failed, 'recent fixture compile failed; native execution not started')
 
 
 def verify(config, output):
