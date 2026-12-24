@@ -587,7 +587,7 @@
     },
     "tools/gui_directory_search.py": {
       "before": null,
-      "after": "9c1ab01fbcddde8c4515ffed04d07dc20e35a2683379c2a672ef1c42c83d2607"
+      "after": "494747888490c00a9a585a4dd19e57df187149bbfbf3cb4fb028107634fe4bff"
     },
     "tools/gui_editor_font.py": {
       "before": null,
@@ -679,7 +679,7 @@
     },
     "tools/test_gui_directory_search.py": {
       "before": null,
-      "after": "88dd661c054ff7f48955851f81346ca49214cd62501ab057b775140d67faa82f"
+      "after": "a684dcd7a32cc47b7488302bc26c8ce37233e6211c20f15e73445c3f3572dc91"
     },
     "tools/test_gui_eol_conversion.py": {
       "before": null,

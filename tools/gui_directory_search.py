@@ -383,11 +383,16 @@ def list_labels(api, hwnd):
     for index in range(count):
         length = api.scalar(handle, 0x18A, index)
         if not 0 <= length <= 1024:
-            raise RuntimeError('Directory result label exceeds bound')
+            signed_length = ctypes.c_ssize_t(length).value
+            raise RuntimeError(f'Directory result label exceeds bound: count={count} index={index} '
+                               f'raw_length={length} signed_length={signed_length} LB_ERR={signed_length == -1}')
         buffer = ctypes.create_unicode_buffer(length + 1)
         # LB_GETTEXT is a standard system-marshalled LISTBOX message (<WM_USER).
-        if api.scalar(handle, 0x189, index, ctypes.addressof(buffer)) != length:
-            raise RuntimeError('Directory list text readback differs')
+        copied = api.scalar(handle, 0x189, index, ctypes.addressof(buffer))
+        if copied != length:
+            signed_copied = ctypes.c_ssize_t(copied).value
+            raise RuntimeError(f'Directory list text readback differs: count={count} index={index} '
+                               f'length={length} raw_copied={copied} signed_copied={signed_copied} LB_ERR={signed_copied == -1}')
         labels.append(buffer.value)
     return labels
 
@@ -449,6 +454,30 @@ def observe_search_start(body, summary, enabled, rows, expected_root, expected_q
     ready = root_matches and query_matches and status == 'running' and enabled
     return dict(root_matches=root_matches, query_matches=query_matches,
                 status=status, stop_enabled=enabled, rows=rows, ready=ready)
+
+
+def require_distinct_search_scope(body, scope):
+    # The fixture has no externally visible job id. A repeated identical
+    # captured root/query could not distinguish a retained terminal result
+    # from the new request. Test restarts after a deliberately distinct scope.
+    if all(line in body.splitlines() for line in scope[:2]):
+        raise RuntimeError('Directory fixture repeats the same captured root and query without an intervening scope')
+
+
+def observe_search_terminal(body, summary, enabled, rows, scope, status_prefix, retiring,
+                            expected_count=None, expected_summary=None):
+    # Root/query and every policy line must belong to the requested job.
+    # Summary and count alone can coincide for consecutive distinct searches.
+    lines = body.splitlines()
+    root_matches, query_matches = scope[0] in lines, scope[1] in lines
+    scope_matches = list(scope) == lines[:len(scope)]
+    status_matches = summary.startswith(status_prefix) and retiring not in summary
+    count_matches = expected_count is None or rows == expected_count
+    summary_matches = expected_summary is None or summary == expected_summary
+    ready = scope_matches and status_matches and not enabled and count_matches and summary_matches
+    return dict(root_matches=root_matches, query_matches=query_matches, scope_matches=scope_matches,
+                status_matches=status_matches, summary=summary, stop_enabled=enabled, rows=rows,
+                count_matches=count_matches, summary_matches=summary_matches, ready=ready)
 
 
 def run(api, runtime, fixtures_dir, evidence):
@@ -534,16 +563,32 @@ def run(api, runtime, fixtures_dir, evidence):
         def count(): return api.scalar(api.control(hwnd, LIST), 0x18B)
         def running(): return bool(u.IsWindowEnabled(api.control(hwnd, STOP))) and tr('status_running') in summary()
         def query(value): set_text(api, api.control(hwnd, 310), value)
+        def scope_lines(folder, value, language='en'):
+            return (tr('root', language, str((root / folder).resolve())), tr('query', language, detail_escaped(value)),
+                    tr('policy', language), tr('exclusions', language), tr('limits', language))
         def start(folder, value, *, cleanup=False):
+            require_distinct_search_scope(details(), scope_lines(folder, value))
             query(value)
             return choose_folder(api, process, hwnd, root / folder, busy_body=tr('busy') if cleanup else None)
-        def terminal(status, total=None, files=None):
-            text = summary()
-            if tr('retiring') in text or tr('status_' + status) not in text or u.IsWindowEnabled(api.control(hwnd, STOP)):
-                return False
-            return (total is None or count() == total) and (files is None or text == tr('summary', 'en', tr('status_' + status), total, files))
-        def finish(status, total=None, files=None):
-            ci.wait_gui(api, process, lambda: terminal(status, total, files), 'Directory search did not finish as ' + status + ': ' + summary(), timeout=COMPLETE_SECONDS)
+        def finish(folder, value, status, total=None, files=None):
+            scope = scope_lines(folder, value)
+            status_prefix = tr('summary', 'en', tr('status_' + status), '{1}', '{2}').split('{1}', 1)[0]
+            expected_summary = tr('summary', 'en', tr('status_' + status), total, files) if files is not None else None
+            observation = progress.setdefault('terminal_wait', {}).setdefault(progress['phase'], {})
+            def ready():
+                # Product publishes summary, scope/details, then Stop. Read
+                # the captured scope *before* other terminal observations.
+                # A picker closing is not publication of its new result.
+                body = details()
+                sample = observe_search_terminal(body, summary(), bool(u.IsWindowEnabled(api.control(hwnd, STOP))),
+                                                 count(), scope, status_prefix, tr('retiring'), total, expected_summary)
+                observation.setdefault('first', sample)
+                observation['last'] = sample
+                if sample['root_matches'] and sample['query_matches']:
+                    observation.setdefault('first_scoped', sample)
+                return sample['ready']
+            ci.wait_gui(api, process, ready, 'Directory search did not finish requested scope as ' + status + ': ' + summary(), timeout=COMPLETE_SECONDS)
+            return observation['last']
         def preferences():
             return tuple(api.scalar(api.control(hwnd, n), 240) for n in (306, 309)) + tuple(bool(u.GetMenuState(u.GetMenu(hwnd), n, 0) & 8) for n in (323, 324))
         def captured(folder, value, language='en'):
@@ -560,7 +605,7 @@ def run(api, runtime, fixtures_dir, evidence):
         if not api.scalar(dirty, 2159): raise RuntimeError('Directory dirty-path fixture is not dirty')
         for expected in expected_cases():
             phase('semantic-' + expected['id']); before = documents()
-            start('semantic', expected['query']); finish('limited', len(expected['rows']), expected['files'])
+            start('semantic', expected['query']); finish('semantic', expected['query'], 'limited', len(expected['rows']), expected['files'])
             rows = observed_rows(list_labels(api, hwnd), root / 'semantic')
             if rows != expected['rows'] or documents() != before or preferences() != regex_preferences:
                 raise RuntimeError('Directory semantic/preservation mismatch: ' + expected['id'])
@@ -575,7 +620,7 @@ def run(api, runtime, fixtures_dir, evidence):
         checks['owned_unicode_picker'] = True; checks['recursive_encoding_matrix'] = True; checks['exact_paths_scalar_columns'] = True
         checks['malformed_tail_no_provisional_rows'] = True; checks['exclusions_visible'] = True; checks['captured_root_query'] = True
         checks['dirty_same_path_preserved'] = True
-        phase('retained-results'); start('semantic', 'cat'); finish('limited', len(expected_cases()[0]['rows']), len(valid_texts()))
+        phase('retained-results'); start('semantic', 'cat'); finish('semantic', 'cat', 'limited', len(expected_cases()[0]['rows']), len(valid_texts()))
         retained = (list_labels(api, hwnd), summary(), details()); before = documents()
         for invalid in ('', '界' * 257):
             query(invalid); information(api, process, hwnd, START, tr('query_invalid'))
@@ -643,19 +688,9 @@ def run(api, runtime, fixtures_dir, evidence):
         value = LITERAL_OPTIONS_QUERY
         expected = expected_rows(value)
         start('semantic', value)
-        root_line = tr('root', 'en', str((root / 'semantic').resolve()))
-        query_line = tr('query', 'en', detail_escaped(value))
-        observation = progress['literal_options_observation'] = {}
-        def scoped_terminal():
-            body = details().splitlines()
-            observation.update(root_matches=root_line in body, query_matches=query_line in body,
-                               summary=summary(), stop_enabled=bool(u.IsWindowEnabled(api.control(hwnd, STOP))),
-                               rows=count())
-            # Wait for the requested job's terminal status, but do not turn a
-            # wrong result count into a timeout indistinguishable from stale UI.
-            return observation['root_matches'] and observation['query_matches'] and terminal('limited')
-        ci.wait_gui(api, process, scoped_terminal, 'Directory did not finish the literal-options query',
-                    timeout=COMPLETE_SECONDS)
+        # Scope must match before reading rows, but keep this case's
+        # explicit wrong-result-count assertion rather than waiting for it.
+        observation = progress['literal_options_observation'] = dict(finish('semantic', value, 'limited'))
         captured('semantic', value)
         rows = observed_rows(list_labels(api, hwnd), root / 'semantic')
         actual_preferences = preferences()
@@ -679,11 +714,11 @@ def run(api, runtime, fixtures_dir, evidence):
         ci.wait_gui(api, process, lambda: not u.IsWindowEnabled(api.control(hwnd, STOP)), 'Open-buffer mode did not complete')
         if count() != 1 or u.IsWindowVisible(api.control(hwnd, DETAILS)) or not u.IsWindowEnabled(api.control(hwnd, OPEN)):
             raise RuntimeError('Shared results panel did not restore independent open-buffer mode')
-        phase('query-boundary'); start('query-boundary', '界' * 256); finish('complete', 1, 1)
+        phase('query-boundary'); start('query-boundary', '界' * 256); finish('query-boundary', '界' * 256, 'complete', 1, 1)
         expected = text_rows('query.txt', '界' * 256, '界' * 256)
         if observed_rows(list_labels(api, hwnd), root / 'query-boundary') != expected: raise RuntimeError('Directory 256-scalar boundary query differs')
         checks['query_boundary'] = True
-        phase('row-cap'); start('cap', 'x'); finish('limited', MAX_ROWS, 1)
+        phase('row-cap'); start('cap', 'x'); finish('cap', 'x', 'limited', MAX_ROWS, 1)
         cap_rows = observed_rows(list_labels(api, hwnd), root / 'cap')
         if cap_rows != text_rows('hits.txt', 'x' * (MAX_ROWS + 1), 'x')[:MAX_ROWS] or tr('reason_rows') + ': 1' not in details():
             raise RuntimeError('Directory row cap or exact scalar positions differ')
@@ -734,11 +769,11 @@ def run(api, runtime, fixtures_dir, evidence):
             busy_rejections = start('query-boundary', '界' * 256, cleanup=True)
             retired = time.perf_counter() - began
             if retired >= RETIRE_SECONDS: raise RuntimeError('Directory hidden/mode cleanup restart exceeded bound')
-            finish('complete', 1, 1)
+            finish('query-boundary', '界' * 256, 'complete', 1, 1)
             cancellations.append(dict(action=action, running_seen=True, stable=True, restart_succeeded=True,
                                       seconds=elapsed, retire_seconds=retired, draining_seen=draining, busy_rejections=busy_rejections))
         checks['stop_cancels'] = True; checks['hide_cleanup_restart'] = True; checks['mode_switch_cleanup'] = True
-        phase('layouts'); start('semantic', 'cat'); finish('limited', len(expected_cases()[0]['rows']), len(valid_texts()))
+        phase('layouts'); start('semantic', 'cat'); finish('semantic', 'cat', 'limited', len(expected_cases()[0]['rows']), len(valid_texts()))
         for index, language in enumerate(LANGUAGES):
             api.command(hwnd, 851 + index); captured('semantic', 'cat', language)
             buf = ctypes.create_unicode_buffer(512); u.GetMenuStringW(u.GetMenu(hwnd), START, buf, len(buf), 0)
