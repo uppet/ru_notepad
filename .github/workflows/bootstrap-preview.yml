@@ -1,7 +1,7 @@
 name: Bootstrap LLVM editor preview
 on:
   push:
-    branches: [feature/bootstrap-llvm-preview-20261024, feature/bootstrap-llvm-preview-20261024-r1, feature/bootstrap-llvm-preview-20261024-r2, feature/bootstrap-llvm-preview-20261024-r3, feature/notepad-024-responsive-preview-20261026, wip, main, feature/notepad-main-bootstrap-20261029, feature/notepad-all-languages-20261029, feature/editor-font-20261211, feature/save-as-collision-20261218, feature/recent-fixture-rolling-20261222, feature/directory-text-timing-20261224, feature/directory-text-overlap-20261224]
+    branches: [feature/bootstrap-llvm-preview-20261024, feature/bootstrap-llvm-preview-20261024-r1, feature/bootstrap-llvm-preview-20261024-r2, feature/bootstrap-llvm-preview-20261024-r3, feature/notepad-024-responsive-preview-20261026, wip, main, feature/notepad-main-bootstrap-20261029, feature/notepad-all-languages-20261029, feature/editor-font-20261211, feature/save-as-collision-20261218, feature/recent-fixture-rolling-20261222, feature/directory-text-timing-20261224, feature/directory-text-overlap-20261224, feature/directory-terminal-scope-20261224, feature/acceptance-integrated-20261224]
   workflow_dispatch:
 permissions:
   contents: read

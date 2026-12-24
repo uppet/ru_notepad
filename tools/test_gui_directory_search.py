@@ -1,5 +1,6 @@
 """Portable positive/negative receipt controls. Never Windows GUI evidence."""
 import inspect
+import ctypes
 import json
 from pathlib import Path
 import tempfile
@@ -297,6 +298,76 @@ class Contract(unittest.TestCase):
                 self.assertEqual(gui.observe_search_start(body, summary, enabled, rows, root, query, statuses),
                                  dict(root_matches=rm, query_matches=qm, status=status,
                                       stop_enabled=enabled, rows=rows, ready=ready))
+
+    def test_terminal_wait_rejects_same_summary_count_but_previous_query(self):
+        expected_cases = gui.expected_cases()
+        old, new = expected_cases[5:7]
+        self.assertEqual((old['id'],new['id']),('crlf','decoder-boundary'))
+        self.assertEqual((len(old['rows']),len(new['rows']),old['files'],new['files']),(1,1,10,10))
+        root = 'Captured folder: semantic'
+        old_query = 'Captured literal: '+gui.detail_escaped(old['query'])
+        new_query = 'Captured literal: '+gui.detail_escaped(new['query'])
+        scope = (root,new_query,'Policy','Exclusions','Limits')
+        summary = 'Folder: Partial · 1 matches / 10 files'
+        old_body = '\r\n'.join((root,old_query,*scope[2:]))
+        new_body = '\r\n'.join((*scope,'Counts'))
+        def observed(body, text=summary, enabled=False, rows=1):
+            return gui.observe_search_terminal(body, text, enabled, rows, scope, 'Folder: Partial · ',
+                                               'Stopping…', 1, summary)
+        self.assertFalse(observed(old_body)['ready'])
+        self.assertTrue(observed(old_body)['root_matches'])
+        self.assertFalse(observed(old_body)['query_matches'])
+        self.assertFalse(observed(new_body, 'Folder: Searching · 0 matches / 0 files', True, 0)['ready'])
+        self.assertTrue(observed(new_body)['ready'])
+        for wrong in ('\r\n'.join(('Captured folder: semantic-other',*scope[1:])),
+                      new_body.replace(new_query,new_query+'-old'),
+                      new_body.replace('Policy','Wrong policy'),
+                      new_body.replace('Exclusions\r\n',''),
+                      new_body.replace('Limits','Limits differ'),
+                      old_body+'\r\n'+new_body):
+            self.assertFalse(observed(wrong)['ready'])
+        self.assertFalse(observed(new_body,enabled=True)['ready'])
+        self.assertFalse(observed(new_body,rows=0)['ready'])
+        self.assertFalse(observed(new_body,text=summary+' · Stopping…')['ready'])
+        self.assertFalse(observed(new_body,text='Folder: Partial · 1 matches / 9 files')['ready'])
+
+    def test_identical_scope_restart_requires_intervening_distinct_scope(self):
+        scope = ('Captured folder: stress','Captured literal: x','Policy','Exclusions','Limits')
+        with self.assertRaisesRegex(RuntimeError,'repeats the same captured root and query'):
+            gui.require_distinct_search_scope('\r\n'.join(scope),scope)
+        # Current real restart scenarios use a different root, even if the
+        # same query-boundary request was completed earlier in the suite.
+        gui.require_distinct_search_scope('\r\n'.join(('Captured folder: other',*scope[1:])),scope)
+        gui.require_distinct_search_scope('\r\n'.join((scope[0],'Captured literal: other',*scope[2:])),scope)
+
+    def test_list_bound_keeps_lb_err_and_oversize_failure_diagnostics(self):
+        for length,signed in ((ctypes.c_size_t(-1).value,-1),(1025,1025)):
+            api = SimpleNamespace(control=Mock(return_value=321),scalar=Mock(side_effect=[1,length]))
+            with self.subTest(length=length), self.assertRaisesRegex(RuntimeError,
+                    f'count=1 index=0 raw_length={length} signed_length={signed} LB_ERR={signed == -1}'):
+                gui.list_labels(api,100)
+            self.assertEqual(api.scalar.call_count,2)  # no readback or retry
+
+    def test_list_readback_lb_err_is_not_retried(self):
+        copied=ctypes.c_size_t(-1).value
+        api=SimpleNamespace(control=Mock(return_value=321),scalar=Mock(side_effect=[1,10,copied]))
+        with self.assertRaisesRegex(RuntimeError,f'count=1 index=0 length=10 raw_copied={copied} signed_copied=-1 LB_ERR=True'):
+            gui.list_labels(api,100)
+        self.assertEqual(api.scalar.call_count,3)
+
+    def test_real_terminal_gate_reads_scope_first_and_keeps_existing_deadline(self):
+        source=inspect.getsource(gui.run)
+        self.assertIn('require_distinct_search_scope(details(), scope_lines(folder, value))',source)
+        begin=source.index('        def finish(folder, value, status')
+        end=source.index('        def preferences()',begin)
+        finish=source[begin:end]
+        self.assertLess(finish.index('body = details()'),finish.index('observe_search_terminal(body, summary(),'))
+        self.assertIn('timeout=COMPLETE_SECONDS',finish)
+        self.assertIn('finish(\'semantic\', expected[\'query\'], \'limited\', len(expected[\'rows\']), expected[\'files\'])',source)
+        self.assertIn("finish('query-boundary', '界' * 256, 'complete', 1, 1)",source)
+        self.assertIn("finish('cap', 'x', 'limited', MAX_ROWS, 1)",source)
+        self.assertNotIn("finish('limited'",source)
+        self.assertNotIn("finish('complete'",source)
 
     def test_progress_records_only_completed_observations(self):
         progress = dict(checks={'owned_unicode_picker': True}, cases=[], cancellations=[], responses=[])
