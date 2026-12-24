@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = 'c3bb177c6a15e90821e5495cc74b0fdfc39b893a'
@@ -228,6 +229,23 @@ def timed_phase(timings, label):
     print(f'DIRECTORY_TEXT_PHASE_END {label} {elapsed} ns', flush=True)
 
 
+def run_independent_commands(commands, run_one, verify_one):
+    """Collect both independent outcomes before advancing to native execution."""
+    errors=[]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for label,_ in commands:
+            print(f'DIRECTORY_TEXT_PHASE_START {label}',flush=True)
+        futures=[pool.submit(run_one,label,command) for label,command in commands]
+        for (label,_),future in zip(commands,futures):
+            try:
+                verify_one(label,future.result())
+            except Exception as exc:
+                errors.append(exc)
+                print(f'DIRECTORY_TEXT_PHASE_FAILED {label}: {type(exc).__name__}',flush=True)
+    if errors:
+        raise errors[0]
+
+
 def run(ru,out):
     started=time.monotonic_ns()
     timings={}
@@ -238,27 +256,57 @@ def run(ru,out):
         hashes={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     with timed_phase(timings,'fixture_generation'):
         rows=cases(); fixture=prepare(out,rows)
+        fixture_hash=hashlib.sha256(fixture.read_bytes()).hexdigest()
     with timed_phase(timings,'command_setup'):
         executable=executable_path(out,'directory_text_policy')
         commands=[('interpreter',[sys.executable,str(ru/'ru'),'run',str(fixture)]),('build',[sys.executable,str(ru/'ru'),'build','--cc',gcc_path(),str(fixture),'-o',str(executable)]),('native',[str(executable)])]
     logs={}; count=0
-    for label,command in commands:
+    def command_run(label,command):
         log_path=out/(label+'.log')
-        with timed_phase(timings,label):
+        started=time.monotonic_ns()
+        try:
             with log_path.open('w',encoding='utf-8') as stream:
                 p=subprocess.run(command,text=True,encoding='utf-8',stdout=stream,stderr=subprocess.PIPE,timeout=1200,env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+        except subprocess.TimeoutExpired as exc:
+            stderr=exc.stderr or b''
+            if isinstance(stderr,str):
+                stderr=stderr.encode('utf-8')
+            (out/(label+'.stderr.log')).write_bytes(stderr)
+            raise
+        return p, time.monotonic_ns()-started
+
+    def command_verify(label,result):
+        nonlocal count
+        p,elapsed=result
+        timings[label]=elapsed
+        print(f'DIRECTORY_TEXT_PHASE_END {label} {elapsed} ns', flush=True)
+        log_path=out/(label+'.log')
         with timed_phase(timings,label+'_verification'):
             stdout=log_path.read_text(encoding='utf-8')
             if p.stderr: (out/(label+'.stderr.log')).write_text(p.stderr,encoding='utf-8')
             assert p.returncode==0, f'{label} failed:\n{(stdout+p.stderr)[-8000:]}'
             if label!='build':
                 runtime_output(stdout,p.stderr,label); count=verify(stdout,rows); logs[label]=stdout
+
+    # Independent read-only compiler inputs, distinct stdout and native output.
+    # Keep interpretation and native execution of the full canonical fixture.
+    # Native starts only after interpreter verification and build success.
+    with timed_phase(timings,'interpreter_and_build_wall'):
+        run_independent_commands(commands[:2],command_run,command_verify)
+    with timed_phase(timings,'pre_native_identity'):
+        assert hashes=={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}, 'Sources changed during acceptance; rerun'
+        assert fixture_hash==hashlib.sha256(fixture.read_bytes()).hexdigest(), 'Generated fixture changed before native execution'
+        verify_compiler(ru)
+    label,command=commands[2]
+    print(f'DIRECTORY_TEXT_PHASE_START {label}',flush=True)
+    command_verify(label,command_run(label,command))
     with timed_phase(timings,'final_verification'):
         assert logs['interpreter']==logs['native'], 'Backend full output differs'
         assert hashes=={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}, 'Sources changed during acceptance; rerun'
+        assert fixture_hash==hashlib.sha256(fixture.read_bytes()).hexdigest(), 'Generated fixture changed during acceptance'
         verify_compiler(ru)
-        receipt={'compiler':commit,'compiler_tree':TREE,'cases':count,'portable_only':True,'files':hashes,'fixture_sha256':hashlib.sha256(fixture.read_bytes()).hexdigest(),'output_sha256':hashlib.sha256(logs['native'].encode()).hexdigest()}
-    receipt['timing']={'clock':'monotonic_ns','phases_ns':timings,'elapsed_ns':time.monotonic_ns()-started}
+        receipt={'compiler':commit,'compiler_tree':TREE,'cases':count,'portable_only':True,'files':hashes,'fixture_sha256':fixture_hash,'output_sha256':hashlib.sha256(logs['native'].encode()).hexdigest()}
+    receipt['timing']={'clock':'monotonic_ns','phases_ns':timings,'overlapping_phases':['interpreter','build','interpreter_and_build_wall'],'elapsed_ns':time.monotonic_ns()-started}
     (out/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
     print(f'DIRECTORY_TEXT_POLICY_PASS {count} exact results per backend; full outputs identical; not Windows evidence')
 

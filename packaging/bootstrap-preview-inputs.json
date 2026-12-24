@@ -531,7 +531,7 @@
     },
     "tests/test_directory_text_policy_runner.py": {
       "before": null,
-      "after": "71cce660d90c90f6ef7fa6e817e5262a68f900bd9db804faeddb37c087919f16"
+      "after": "84488f69bf497a5abbf224fb015c84fb5d98f8b58c910b9bf4fd86bd9881966b"
     },
     "tests/test_lexilla_languages.py": {
       "before": null,
@@ -675,7 +675,7 @@
     },
     "tools/test_directory_text_policy.py": {
       "before": null,
-      "after": "8ffe39bc46c8a279818ea7c46070fa56f192d0a43ef4749461c4cf3751bdc18b"
+      "after": "bddfb797d16c263a9ac88df28e3389bae25be10d973095afa827b11648824b78"
     },
     "tools/test_gui_directory_search.py": {
       "before": null,

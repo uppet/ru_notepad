@@ -117,7 +117,7 @@ class PreviewContracts(unittest.TestCase):
                   'feature/bootstrap-llvm-preview-20261024-r2','feature/bootstrap-llvm-preview-20261024-r3',
                   'feature/notepad-024-responsive-preview-20261026','wip','main',
                   'feature/notepad-main-bootstrap-20261029','feature/notepad-all-languages-20261029',
-                  'feature/editor-font-20261211','feature/save-as-collision-20261218','feature/recent-fixture-rolling-20261222','feature/directory-text-timing-20261224']
+                  'feature/editor-font-20261211','feature/save-as-collision-20261218','feature/recent-fixture-rolling-20261222','feature/directory-text-timing-20261224','feature/directory-text-overlap-20261224']
         def verify(text):
             match=re.search(r'^  push:\n    branches: \[(.*?)\]$',text,re.M)
             self.assertIsNotNone(match)
@@ -133,7 +133,8 @@ class PreviewContracts(unittest.TestCase):
                     workflow.replace(', feature/editor-font-20261211,',','),
                     workflow.replace(', feature/save-as-collision-20261218,',','),
                     workflow.replace(', feature/recent-fixture-rolling-20261222,',','),
-                    workflow.replace(', feature/directory-text-timing-20261224]',']'),
+                    workflow.replace(', feature/directory-text-timing-20261224,',','),
+                    workflow.replace(', feature/directory-text-overlap-20261224]',']'),
                     workflow.replace('cancel-in-progress: false','cancel-in-progress: true'),
                     workflow.replace('timeout-minutes: 60','timeout-minutes: 90'),
                     workflow.replace('timeout-minutes: 90','timeout-minutes: 120')):
