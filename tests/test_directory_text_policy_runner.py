@@ -11,6 +11,24 @@ SPEC.loader.exec_module(r)
 
 
 class DirectoryTextOracleTests(unittest.TestCase):
+    def test_timed_phase_uses_monotonic_clock_and_marks_completion(self):
+        times={}
+        with patch.object(r.time,'monotonic_ns',side_effect=[10,40]), patch('builtins.print') as printed:
+            with r.timed_phase(times,'native'):
+                pass
+        self.assertEqual(times,{'native':30})
+        self.assertEqual(printed.call_args_list[0].args,('DIRECTORY_TEXT_PHASE_START native',))
+        self.assertEqual(printed.call_args_list[1].args,('DIRECTORY_TEXT_PHASE_END native 30 ns',))
+
+    def test_timed_phase_propagates_failure_without_completion(self):
+        times={}
+        with patch('builtins.print') as printed:
+            with self.assertRaisesRegex(RuntimeError,'failed'):
+                with r.timed_phase(times,'native'):
+                    raise RuntimeError('failed')
+        self.assertEqual(times,{})
+        self.assertEqual(printed.call_count,1)
+
     def test_boms_and_bom_free_offsets(self):
         for encoding,bom in [('utf-8',b''),('utf-8',codecs.BOM_UTF8),('utf-16le',codecs.BOM_UTF16_LE),('utf-16be',codecs.BOM_UTF16_BE)]:
             result=r.oracle(bom+'甲😀a'.encode(encoding),'a')

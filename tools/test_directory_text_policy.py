@@ -15,6 +15,8 @@ import random
 import shutil
 import subprocess
 import sys
+import time
+from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = 'c3bb177c6a15e90821e5495cc74b0fdfc39b893a'
@@ -215,29 +217,51 @@ def verify(output,rows):
     return len(expected)
 
 
+@contextmanager
+def timed_phase(timings, label):
+    """Record elapsed wall time for a completed phase, never an acceptance gate."""
+    print(f'DIRECTORY_TEXT_PHASE_START {label}', flush=True)
+    started=time.monotonic_ns()
+    yield
+    elapsed=time.monotonic_ns()-started
+    timings[label]=elapsed
+    print(f'DIRECTORY_TEXT_PHASE_END {label} {elapsed} ns', flush=True)
+
+
 def run(ru,out):
-    out.mkdir(parents=True,exist_ok=True)
-    commit=verify_compiler(ru); rows=cases(); fixture=prepare(out,rows)
-    files=[ROOT/'src/directory_text.ru',ROOT/'tests/directory_text_policy.ru',Path(__file__).resolve()]
-    hashes={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
-    executable=executable_path(out,'directory_text_policy')
-    commands=[('interpreter',[sys.executable,str(ru/'ru'),'run',str(fixture)]),('build',[sys.executable,str(ru/'ru'),'build','--cc',gcc_path(),str(fixture),'-o',str(executable)]),('native',[str(executable)])]
+    started=time.monotonic_ns()
+    timings={}
+    with timed_phase(timings,'setup'):
+        out.mkdir(parents=True,exist_ok=True)
+        commit=verify_compiler(ru)
+        files=[ROOT/'src/directory_text.ru',ROOT/'tests/directory_text_policy.ru',Path(__file__).resolve()]
+        hashes={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    with timed_phase(timings,'fixture_generation'):
+        rows=cases(); fixture=prepare(out,rows)
+    with timed_phase(timings,'command_setup'):
+        executable=executable_path(out,'directory_text_policy')
+        commands=[('interpreter',[sys.executable,str(ru/'ru'),'run',str(fixture)]),('build',[sys.executable,str(ru/'ru'),'build','--cc',gcc_path(),str(fixture),'-o',str(executable)]),('native',[str(executable)])]
     logs={}; count=0
     for label,command in commands:
         log_path=out/(label+'.log')
-        with log_path.open('w',encoding='utf-8') as stream:
-            p=subprocess.run(command,text=True,encoding='utf-8',stdout=stream,stderr=subprocess.PIPE,timeout=1200,env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
-        stdout=log_path.read_text(encoding='utf-8')
-        if p.stderr: (out/(label+'.stderr.log')).write_text(p.stderr,encoding='utf-8')
-        assert p.returncode==0, f'{label} failed:\n{(stdout+p.stderr)[-8000:]}'
-        if label!='build':
-            runtime_output(stdout,p.stderr,label); count=verify(stdout,rows); logs[label]=stdout
-    assert logs['interpreter']==logs['native'], 'Backend full output differs'
-    assert hashes=={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}, 'Sources changed during acceptance; rerun'
-    verify_compiler(ru)
-    receipt={'compiler':commit,'compiler_tree':TREE,'cases':count,'portable_only':True,'files':hashes,'fixture_sha256':hashlib.sha256(fixture.read_bytes()).hexdigest(),'output_sha256':hashlib.sha256(logs['native'].encode()).hexdigest()}
+        with timed_phase(timings,label):
+            with log_path.open('w',encoding='utf-8') as stream:
+                p=subprocess.run(command,text=True,encoding='utf-8',stdout=stream,stderr=subprocess.PIPE,timeout=1200,env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+        with timed_phase(timings,label+'_verification'):
+            stdout=log_path.read_text(encoding='utf-8')
+            if p.stderr: (out/(label+'.stderr.log')).write_text(p.stderr,encoding='utf-8')
+            assert p.returncode==0, f'{label} failed:\n{(stdout+p.stderr)[-8000:]}'
+            if label!='build':
+                runtime_output(stdout,p.stderr,label); count=verify(stdout,rows); logs[label]=stdout
+    with timed_phase(timings,'final_verification'):
+        assert logs['interpreter']==logs['native'], 'Backend full output differs'
+        assert hashes=={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}, 'Sources changed during acceptance; rerun'
+        verify_compiler(ru)
+        receipt={'compiler':commit,'compiler_tree':TREE,'cases':count,'portable_only':True,'files':hashes,'fixture_sha256':hashlib.sha256(fixture.read_bytes()).hexdigest(),'output_sha256':hashlib.sha256(logs['native'].encode()).hexdigest()}
+    receipt['timing']={'clock':'monotonic_ns','phases_ns':timings,'elapsed_ns':time.monotonic_ns()-started}
     (out/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
     print(f'DIRECTORY_TEXT_POLICY_PASS {count} exact results per backend; full outputs identical; not Windows evidence')
+
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(); parser.add_argument('--ru-root',type=Path,required=True); parser.add_argument('--output',type=Path,required=True)
